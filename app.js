@@ -1,10 +1,20 @@
 /* ==========================================================================
-   THE SILVER ATLAS — Game Controller, Timer, Zoom & Cartography SVG Engine
+   THE SILVER ATLAS — 12-Step Controller, Clickable Ward-Runes & Map Engine
    ========================================================================== */
 
 (function () {
   const CONFIG = window.GAME_CONFIG;
   const STEPS = window.GAME_STEPS;
+
+  // Collect all defined Ward-Runes in order
+  const ALL_RUNES = [];
+  STEPS.forEach((step) => {
+    step.choices.forEach((choice) => {
+      if (choice.rune) {
+        ALL_RUNES.push({ ...choice.rune, stepId: step.id });
+      }
+    });
+  });
 
   const state = {
     started: false,
@@ -18,7 +28,11 @@
     remainingSeconds: CONFIG.totalSeconds,
     timerInterval: null,
 
-    // Cognitive offloading telemetry for the Cartographer's Ledger
+    // Clickable Ward-Runes
+    claimedRunes: new Map(), // runeId -> rune object
+    truthRevealed: false, // Flips timer label once player learns there is no dragon!
+
+    // Cognitive offloading telemetry
     mapFollowedCount: 0,
     mapDefiedCount: 0,
     loopsCount: 0,
@@ -27,7 +41,6 @@
     inspectTotalSeconds: 0,
     cluesFound: new Set(),
 
-    // Currently inspected choice
     inspectedChoice: null,
     pendingLoopTargetId: null,
     lastToast: ""
@@ -38,8 +51,11 @@
     fatigueVignette: document.getElementById("fatigue-vignette"),
     hudRegion: document.getElementById("hud-region"),
     timerWrap: document.getElementById("timer-wrap"),
+    timerLabel: document.getElementById("timer-label"),
     timerValue: document.getElementById("timer-value"),
     timerBarFill: document.getElementById("timer-bar-fill"),
+    runeTracker: document.getElementById("rune-tracker"),
+    runeSlots: document.getElementById("rune-slots"),
     fatiguePill: document.getElementById("fatigue-pill"),
     fatigueText: document.getElementById("fatigue-text"),
     stepProgress: document.getElementById("step-progress"),
@@ -60,6 +76,7 @@
     introSeal: document.getElementById("intro-seal"),
     introHeading: document.getElementById("intro-heading"),
     introBody: document.getElementById("intro-body"),
+    introSubhint: document.getElementById("intro-subhint"),
     startBtn: document.getElementById("start-btn"),
 
     inspectOverlay: document.getElementById("inspect-overlay"),
@@ -67,9 +84,17 @@
     inspectTitle: document.getElementById("inspect-title"),
     inspectTimerValue: document.getElementById("inspect-timer-value"),
     inspectImage: document.getElementById("inspect-image"),
+    inspectHotspotLayer: document.getElementById("inspect-hotspot-layer"),
     inspectMapClaim: document.getElementById("inspect-map-claim"),
     inspectCloseBtn: document.getElementById("inspect-close-btn"),
     inspectChooseBtn: document.getElementById("inspect-choose-btn"),
+
+    runeOverlay: document.getElementById("rune-overlay"),
+    runeModalNumeral: document.getElementById("rune-modal-numeral"),
+    runeModalKicker: document.getElementById("rune-modal-kicker"),
+    runeModalTitle: document.getElementById("rune-modal-title"),
+    runeModalInscription: document.getElementById("rune-modal-inscription"),
+    runeContinueBtn: document.getElementById("rune-continue-btn"),
 
     loopOverlay: document.getElementById("loop-overlay"),
     loopHeadline: document.getElementById("loop-headline"),
@@ -90,6 +115,10 @@
 
   function getStepById(id) {
     return STEPS.find((s) => s.id === id) || STEPS[0];
+  }
+
+  function hasAllRunes() {
+    return state.claimedRunes.size >= CONFIG.requiredRunesToDefeat;
   }
 
   function formatTime(totalSec) {
@@ -120,8 +149,12 @@
     const pct = Math.max(0, Math.min(100, (state.remainingSeconds / CONFIG.totalSeconds) * 100));
     dom.timerBarFill.style.width = `${pct}%`;
 
-    const isUrgent = state.remainingSeconds <= 35;
+    const isUrgent = state.remainingSeconds <= 40;
     dom.timerWrap.classList.toggle("is-urgent", isUrgent);
+    dom.timerWrap.classList.toggle("truth-revealed", state.truthRevealed);
+    dom.timerLabel.textContent = state.truthRevealed
+      ? "Your Remaining Strength"
+      : "Before the Dragon Strikes";
   }
 
   function startTimer() {
@@ -140,7 +173,7 @@
       updateTimerUI();
 
       if (state.remainingSeconds <= 0) {
-        triggerExhaustionEnding();
+        triggerEnding("exhausted");
       }
     }, 120);
   }
@@ -160,6 +193,96 @@
     dom.timerWrap.classList.add("is-penalty");
   }
 
+  /* -------------------- WARD-RUNES MECHANIC -------------------- */
+
+  function renderRuneSlots() {
+    dom.runeSlots.innerHTML = "";
+    dom.runeTracker.classList.toggle("all-claimed", hasAllRunes());
+
+    ALL_RUNES.forEach((rune) => {
+      const claimed = state.claimedRunes.has(rune.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rune-slot" + (claimed ? " is-claimed" : "");
+      btn.innerHTML = `<span>${rune.numeral}</span>`;
+      btn.title = claimed
+        ? `Ward-Rune ${rune.numeral}: ${rune.name} (Click to re-read)`
+        : `Undiscovered Ward-Rune ${rune.numeral}`;
+
+      if (claimed) {
+        btn.addEventListener("click", () => openRuneModal(rune, false));
+      } else {
+        btn.disabled = true;
+      }
+      dom.runeSlots.appendChild(btn);
+    });
+  }
+
+  function createRuneHotspot(rune, isLarge) {
+    const claimed = state.claimedRunes.has(rune.id);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className =
+      "rune-hotspot" +
+      (isLarge ? " rune-hotspot--large" : "") +
+      (claimed ? " is-claimed" : "");
+    btn.style.left = `${rune.x}%`;
+    btn.style.top = `${rune.y}%`;
+    btn.setAttribute(
+      "aria-label",
+      claimed
+        ? `Re-read Ward-Rune ${rune.numeral}: ${rune.name}`
+        : `Click glowing carved Ward-Rune ${rune.numeral}`
+    );
+
+    const tag = document.createElement("span");
+    tag.className = "rune-hotspot-tag";
+    tag.textContent = claimed ? `✓ Rune ${rune.numeral}` : "Click Ward-Rune";
+    btn.appendChild(tag);
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      claimRune(rune);
+    });
+
+    return btn;
+  }
+
+  function claimRune(rune) {
+    if (!state.started || state.finished) return;
+    const isNew = !state.claimedRunes.has(rune.id);
+    if (isNew) {
+      state.claimedRunes.set(rune.id, rune);
+      state.cluesFound.add(`Ward-Rune ${rune.numeral} (${rune.name}) claimed.`);
+      if (rune.id === "rune_false_flame") {
+        state.truthRevealed = true;
+        updateTimerUI();
+      }
+      renderRuneSlots();
+    }
+    openRuneModal(rune, isNew);
+    renderStep();
+    if (state.inspectedChoice) {
+      renderInspectHotspot(state.inspectedChoice);
+    }
+  }
+
+  function openRuneModal(rune, isNew) {
+    state.pausedForModal = true;
+    dom.runeModalNumeral.textContent = rune.numeral;
+    dom.runeModalKicker.textContent = isNew
+      ? `Ward-Rune Claimed · ${state.claimedRunes.size} of ${CONFIG.requiredRunesToDefeat}`
+      : `Ward-Rune ${rune.numeral} · Recorded in Memory`;
+    dom.runeModalTitle.textContent = rune.name;
+    dom.runeModalInscription.textContent = rune.inscription;
+    dom.runeOverlay.hidden = false;
+  }
+
+  function closeRuneModal() {
+    dom.runeOverlay.hidden = true;
+    state.pausedForModal = false;
+  }
+
   /* -------------------- RENDERING -------------------- */
 
   function renderProgressDots() {
@@ -167,6 +290,7 @@
     STEPS.forEach((step) => {
       const li = document.createElement("li");
       li.className = "step-dot";
+      if (step.id === STEPS.length) li.classList.add("is-finale");
       if (step.id === state.currentStepId) {
         li.classList.add("is-current");
       } else if (state.completedSteps.has(step.id)) {
@@ -195,9 +319,16 @@
     const step = getStepById(state.currentStepId);
     const isRevisit = state.revisitedStepId === step.id;
 
+    // On Step 12, even if they missed Rune II, they see with their own eyes there is no dragon!
+    if (step.id === 12 && !state.truthRevealed) {
+      state.truthRevealed = true;
+      updateTimerUI();
+    }
+
     // HUD
     dom.hudRegion.textContent = `Step ${step.id} of ${STEPS.length} · ${step.region}`;
     renderProgressDots();
+    renderRuneSlots();
     updateFatigueUI();
 
     // Left scene header
@@ -220,8 +351,14 @@
     dom.choicesGrid.classList.toggle("choices-grid--3", step.choices.length >= 3);
 
     step.choices.forEach((choice) => {
+      const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
+      const isFireUnlocked = Boolean(choice.requiresAllRunes && hasAllRunes());
+
       const card = document.createElement("article");
-      card.className = "choice-card";
+      card.className =
+        "choice-card" +
+        (isLocked ? " is-locked" : "") +
+        (isFireUnlocked ? " is-rune-unlocked" : "");
 
       const imgWrap = document.createElement("div");
       imgWrap.className = "choice-image-wrap";
@@ -261,6 +398,14 @@
       imgWrap.appendChild(dirPill);
       imgWrap.appendChild(inspectBtn);
 
+      // Clickable Ward-Rune directly on the illustration
+      if (choice.rune) {
+        const layer = document.createElement("div");
+        layer.className = "hotspot-layer";
+        layer.appendChild(createRuneHotspot(choice.rune, false));
+        imgWrap.appendChild(layer);
+      }
+
       // Footer
       const footer = document.createElement("div");
       footer.className = "choice-card-footer";
@@ -270,7 +415,7 @@
 
       const mapRefName = document.createElement("span");
       mapRefName.className = "choice-map-ref-name";
-      mapRefName.textContent = `Map calls it: “${choice.mapLabel}”`;
+      mapRefName.textContent = `Map: “${choice.mapLabel}”`;
       mapRef.appendChild(mapRefName);
 
       if (choice.mapRecommended) {
@@ -287,12 +432,28 @@
 
       const chooseBtn = document.createElement("button");
       chooseBtn.type = "button";
-      chooseBtn.className = "choose-path-btn";
-      chooseBtn.innerHTML = `<span>Take ${choice.direction}</span><span aria-hidden="true">→</span>`;
-      chooseBtn.addEventListener("click", () => handleChoice(choice));
+      chooseBtn.className =
+        "choose-path-btn" + (isFireUnlocked ? " is-fire-unlocked" : "");
+
+      if (isLocked) {
+        chooseBtn.disabled = true;
+        chooseBtn.textContent = `Locked · ${state.claimedRunes.size}/${CONFIG.requiredRunesToDefeat} Ward-Runes`;
+      } else {
+        const label = choice.actionLabel || `Take ${choice.direction}`;
+        chooseBtn.innerHTML = `<span>${label}</span><span aria-hidden="true">→</span>`;
+        chooseBtn.addEventListener("click", () => handleChoice(choice));
+      }
 
       footer.appendChild(mapRef);
       footer.appendChild(chooseBtn);
+
+      if (isLocked) {
+        const hint = document.createElement("p");
+        hint.className = "lock-hint";
+        hint.textContent =
+          "Requires all 3 glowing Ward-Runes clicked in the stones along the road.";
+        footer.appendChild(hint);
+      }
 
       card.appendChild(imgWrap);
       card.appendChild(footer);
@@ -305,13 +466,12 @@
     renderParchmentMap(step);
   }
 
-  /* -------------------- DYNAMIC TOLKIEN MAP SVG OVERLAY -------------------- */
+  /* -------------------- DYNAMIC 12-STEP TOLKIEN MAP SVG OVERLAY -------------------- */
 
   function renderParchmentMap(currentStep) {
     const svg = dom.mapSvg;
     svg.innerHTML = "";
 
-    // Defs for ink glow and silver glow
     const defs = svgEl("defs");
     defs.innerHTML = `
       <filter id="silverGlow" x="-40%" y="-40%" width="180%" height="180%">
@@ -331,12 +491,12 @@
     const gNodes = svgEl("g", { class: "map-nodes" });
     const gLabels = svgEl("g", { class: "map-labels" });
 
-    // 1. Draw full faint trunk path across all steps up to the Ash-Spire
-    for (let i = 0; i < STEPS.length; i++) {
+    // 1. Winding 12-step trunk path up the parchment
+    for (let i = 0; i < STEPS.length - 1; i++) {
       const from = STEPS[i].mapNode;
-      const to = i + 1 < STEPS.length ? STEPS[i + 1].mapNode : CONFIG.goalNode;
+      const to = STEPS[i + 1].mapNode;
       const isDone = STEPS[i].id < currentStep.id;
-      const midX = (from.x + to.x) / 2 + (i % 2 === 0 ? -18 : 18);
+      const midX = (from.x + to.x) / 2 + (i % 2 === 0 ? -12 : 12);
       const midY = (from.y + to.y) / 2;
 
       const d = `M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`;
@@ -344,31 +504,30 @@
         svgEl("path", {
           d,
           fill: "none",
-          stroke: isDone ? "#4d351f" : "rgba(77, 53, 31, 0.34)",
-          "stroke-width": isDone ? "3.2" : "2.2",
-          "stroke-dasharray": isDone ? "none" : "5 7",
+          stroke: isDone ? "#4a321d" : "rgba(77, 53, 31, 0.34)",
+          "stroke-width": isDone ? "3" : "2",
+          "stroke-dasharray": isDone ? "none" : "4 6",
           "stroke-linecap": "round"
         })
       );
     }
 
-    // 2. Draw current step's two branching trails & map annotations
+    // 2. Current step's branching paths & callout plaques
     const origin = currentStep.mapNode;
     currentStep.choices.forEach((choice) => {
       const bp = choice.mapBranchPoint;
-      const ctrlX = (origin.x + bp.x) / 2 + (bp.x < origin.x ? -26 : 26);
-      const ctrlY = (origin.y + bp.y) / 2 + 12;
+      const ctrlX = (origin.x + bp.x) / 2 + (bp.x < origin.x ? -18 : bp.x > origin.x ? 18 : 0);
+      const ctrlY = (origin.y + bp.y) / 2 + 8;
       const branchD = `M ${origin.x} ${origin.y} Q ${ctrlX} ${ctrlY} ${bp.x} ${bp.y}`;
 
       if (choice.mapRecommended) {
-        // Glowing silver trail beneath
         gRoutes.appendChild(
           svgEl("path", {
             d: branchD,
             fill: "none",
             stroke: "#72b7d4",
             "stroke-width": "7",
-            "stroke-opacity": "0.35",
+            "stroke-opacity": "0.38",
             "stroke-linecap": "round",
             filter: "url(#silverGlow)"
           })
@@ -377,9 +536,9 @@
           svgEl("path", {
             d: branchD,
             fill: "none",
-            stroke: "#23546b",
+            stroke: "#1f4e63",
             "stroke-width": "3.2",
-            "stroke-dasharray": "7 5",
+            "stroke-dasharray": "6 5",
             "stroke-linecap": "round"
           })
         );
@@ -390,21 +549,21 @@
             fill: "none",
             stroke: choice.mapWarning ? "#8f2e22" : "#61462c",
             "stroke-width": "2.4",
-            "stroke-dasharray": choice.mapWarning ? "4 5" : "6 5",
+            "stroke-dasharray": "5 5",
             "stroke-linecap": "round"
           })
         );
       }
 
-      // Waypoint marker at branch end
+      // Waypoint marker
       if (choice.mapRecommended) {
         gNodes.appendChild(
           svgEl("circle", {
             cx: bp.x,
             cy: bp.y,
-            r: "12",
-            fill: "rgba(159, 212, 232, 0.38)",
-            stroke: "#23546b",
+            r: "11",
+            fill: "rgba(159, 212, 232, 0.44)",
+            stroke: "#1f4e63",
             "stroke-width": "1.6",
             filter: "url(#silverGlow)"
           })
@@ -414,10 +573,10 @@
             "text",
             {
               x: bp.x,
-              y: bp.y + 5,
+              y: bp.y + 4.5,
               "text-anchor": "middle",
-              "font-size": "15",
-              fill: "#1a465b",
+              "font-size": "14",
+              fill: "#163e52",
               "font-weight": "700"
             },
             "✦"
@@ -428,7 +587,7 @@
           svgEl("circle", {
             cx: bp.x,
             cy: bp.y,
-            r: "10",
+            r: "9.5",
             fill: "rgba(181, 59, 42, 0.18)",
             stroke: "#8f2e22",
             "stroke-width": "1.6"
@@ -439,9 +598,9 @@
             "text",
             {
               x: bp.x,
-              y: bp.y + 4.5,
+              y: bp.y + 4,
               "text-anchor": "middle",
-              "font-size": "12",
+              "font-size": "11",
               fill: "#8f2e22",
               "font-weight": "700"
             },
@@ -453,7 +612,7 @@
           svgEl("circle", {
             cx: bp.x,
             cy: bp.y,
-            r: "6.5",
+            r: "6",
             fill: "#e8d8b7",
             stroke: "#5c4228",
             "stroke-width": "2"
@@ -461,12 +620,14 @@
         );
       }
 
-      // Parchment callout plaque for branch label
-      const isLeft = bp.x < origin.x;
-      const boxW = 166;
-      const boxH = 44;
-      const boxX = Math.max(16, Math.min(600 - boxW - 16, bp.x - boxW / 2 + (isLeft ? -8 : 8)));
-      const boxY = bp.y - 58;
+      // Callout plaque (cleanly clamped inside map borders)
+      const isFinale = currentStep.choices.length === 3;
+      const boxW = isFinale ? 164 : 172;
+      const boxH = 42;
+      const boxX = Math.max(18, Math.min(600 - boxW - 18, bp.x - boxW / 2));
+      // Keep plaques cleanly below the top border on late steps
+      const placeBelow = bp.y < 145;
+      const boxY = placeBelow ? bp.y + 16 : bp.y - 56;
 
       gLabels.appendChild(
         svgEl("rect", {
@@ -476,28 +637,29 @@
           height: boxH,
           rx: "6",
           fill: choice.mapRecommended
-            ? "rgba(232, 243, 247, 0.92)"
+            ? "rgba(232, 243, 247, 0.94)"
             : choice.mapWarning
-              ? "rgba(247, 229, 222, 0.92)"
-              : "rgba(242, 230, 204, 0.92)",
+              ? "rgba(247, 229, 222, 0.94)"
+              : "rgba(242, 230, 204, 0.94)",
           stroke: choice.mapRecommended ? "#2d647d" : choice.mapWarning ? "#8f2e22" : "#7c5e3a",
           "stroke-width": choice.mapRecommended ? "1.8" : "1.2"
         })
       );
 
+      const dirTag = choice.id === "west" ? "W" : choice.id === "east" ? "E" : "C";
       gLabels.appendChild(
         svgEl(
           "text",
           {
             x: boxX + boxW / 2,
-            y: boxY + 18,
+            y: boxY + 17,
             "text-anchor": "middle",
             "font-family": "Cinzel, Georgia, serif",
-            "font-size": "11.5",
+            "font-size": "10.8",
             "font-weight": "700",
             fill: choice.mapRecommended ? "#1a465b" : choice.mapWarning ? "#7d2218" : "#2e1f13"
           },
-          `${choice.direction.split(" ")[0].toUpperCase()}: ${choice.mapLabel}`
+          `${dirTag}: ${choice.mapLabel}`
         )
       );
 
@@ -506,10 +668,10 @@
           "text",
           {
             x: boxX + boxW / 2,
-            y: boxY + 34,
+            y: boxY + 32,
             "text-anchor": "middle",
             "font-family": "Crimson Pro, Georgia, serif",
-            "font-size": "12",
+            "font-size": "11.5",
             "font-style": "italic",
             fill: choice.mapRecommended ? "#275d75" : choice.mapWarning ? "#8f2e22" : "#5a422b"
           },
@@ -518,7 +680,7 @@
       );
     });
 
-    // 3. Draw past/future step nodes
+    // 3. Draw all 12 trail nodes (clean ink dots, highlighted current marker)
     STEPS.forEach((step) => {
       const { x, y, name } = step.mapNode;
       const isCurrent = step.id === currentStep.id;
@@ -529,7 +691,7 @@
           svgEl("circle", {
             cx: x,
             cy: y,
-            r: "18",
+            r: "17",
             fill: "#326d88",
             opacity: "0.35",
             class: "map-player-pulse"
@@ -539,112 +701,86 @@
           svgEl("circle", {
             cx: x,
             cy: y,
-            r: "9.5",
+            r: "8.5",
             fill: "#e9f6fb",
             stroke: "#1d4f66",
-            "stroke-width": "3"
+            "stroke-width": "2.8"
           })
+        );
+        gLabels.appendChild(
+          svgEl(
+            "text",
+            {
+              x,
+              y: y + 25,
+              "text-anchor": "middle",
+              "font-family": "Cinzel, Georgia, serif",
+              "font-size": "11.5",
+              "font-weight": "700",
+              fill: "#1b3644",
+              filter: "url(#labelShadow)"
+            },
+            `STEP ${step.id} · ${name.toUpperCase()}`
+          )
         );
       } else {
         gNodes.appendChild(
           svgEl("circle", {
             cx: x,
             cy: y,
-            r: isDone ? "6.5" : "5.5",
+            r: isDone ? "5" : "4.2",
             fill: isDone ? "#4a331e" : "#e9dab8",
             stroke: "#4a331e",
-            "stroke-width": "2"
+            "stroke-width": "1.7"
           })
         );
       }
+    });
 
-      // Subtle step name under node
+    // 4. Subtle Ash-Spire crown marker when not yet at Step 12
+    if (currentStep.id < 12) {
+      const goal = CONFIG.goalNode;
+      gNodes.appendChild(
+        svgEl("circle", {
+          cx: goal.x,
+          cy: goal.y,
+          r: "12",
+          fill: "rgba(232, 243, 247, 0.52)",
+          stroke: "#2d5c73",
+          "stroke-width": "1.5",
+          "stroke-dasharray": "3 3"
+        })
+      );
+      gNodes.appendChild(
+        svgEl(
+          "text",
+          {
+            x: goal.x,
+            y: goal.y + 4.5,
+            "text-anchor": "middle",
+            "font-size": "14",
+            fill: "#1c485e"
+          },
+          "✦"
+        )
+      );
       gLabels.appendChild(
         svgEl(
           "text",
           {
-            x,
-            y: y + 26,
+            x: goal.x,
+            y: goal.y - 18,
             "text-anchor": "middle",
             "font-family": "Cinzel, Georgia, serif",
-            "font-size": isCurrent ? "12.5" : "10.5",
-            "font-weight": isCurrent ? "700" : "600",
-            fill: isCurrent ? "#1b3644" : "#4a3420",
+            "font-size": "12",
+            "font-weight": "700",
+            fill: "#26190f",
             filter: "url(#labelShadow)"
           },
-          isCurrent ? `YOU ARE HERE · ${name}` : name
+          goal.label.toUpperCase()
         )
       );
-    });
-
-    // 4. Draw Ash-Spire goal marker at the top
-    const goal = CONFIG.goalNode;
-    gNodes.appendChild(
-      svgEl("circle", {
-        cx: goal.x,
-        cy: goal.y,
-        r: "14",
-        fill: "rgba(232, 243, 247, 0.55)",
-        stroke: "#2d5c73",
-        "stroke-width": "1.6",
-        "stroke-dasharray": "3 3"
-      })
-    );
-    gNodes.appendChild(
-      svgEl(
-        "text",
-        {
-          x: goal.x,
-          y: goal.y + 5.5,
-          "text-anchor": "middle",
-          "font-size": "16",
-          fill: "#1c485e"
-        },
-        "✦"
-      )
-    );
-    gLabels.appendChild(
-      svgEl("rect", {
-        x: goal.x - 84,
-        y: goal.y + 18,
-        width: 168,
-        height: 36,
-        rx: "5",
-        fill: "rgba(243, 232, 208, 0.9)",
-        stroke: "#7c5e3a",
-        "stroke-width": "1.2"
-      })
-    );
-    gLabels.appendChild(
-      svgEl(
-        "text",
-        {
-          x: goal.x,
-          y: goal.y + 33,
-          "text-anchor": "middle",
-          "font-family": "Cinzel, Georgia, serif",
-          "font-size": "12",
-          "font-weight": "700",
-          fill: "#26190f"
-        },
-        goal.label.toUpperCase()
-      )
-    );
-    gLabels.appendChild(
-      svgEl(
-        "text",
-        {
-          x: goal.x,
-          y: goal.y + 47,
-          "text-anchor": "middle",
-          "font-family": "Crimson Pro, Georgia, serif",
-          "font-size": "11",
-          "font-style": "italic",
-          fill: "#4b3826"
-        },
-        goal.sublabel
-      )
-    );
+    }
 
     svg.appendChild(gRoutes);
     svg.appendChild(gNodes);
@@ -655,10 +791,10 @@
 
   function handleChoice(choice) {
     if (!state.started || state.finished) return;
+    if (choice.requiresAllRunes && !hasAllRunes()) return;
 
     closeInspectModal();
 
-    // Track trust vs. autonomy
     if (choice.mapRecommended) {
       state.mapFollowedCount += 1;
     } else {
@@ -676,7 +812,7 @@
       applyTimePenalty(CONFIG.wrongChoiceTimePenalty);
 
       if (state.remainingSeconds <= 0) {
-        triggerExhaustionEnding();
+        triggerEnding("exhausted");
         return;
       }
 
@@ -686,7 +822,7 @@
 
       dom.loopHeadline.textContent = choice.loopHeadline;
       dom.loopMessage.textContent = choice.loopMessage;
-      dom.loopPenaltyTag.textContent = `−${CONFIG.wrongChoiceTimePenalty}s · Returned to ${targetStep.region}`;
+      dom.loopPenaltyTag.textContent = `−${CONFIG.wrongChoiceTimePenalty}s · Returned to Step ${targetStep.id} (${targetStep.region})`;
       dom.loopOverlay.hidden = false;
       updateFatigueUI();
       return;
@@ -701,9 +837,9 @@
       return;
     }
 
-    if (choice.outcome === "complete") {
+    if (choice.outcome === "ending") {
       state.completedSteps.add(state.currentStepId);
-      triggerPrototypeComplete();
+      triggerEnding(choice.endingId);
     }
   }
 
@@ -714,17 +850,26 @@
     const targetId = state.pendingLoopTargetId || 1;
     state.currentStepId = targetId;
     state.revisitedStepId = targetId;
-    state.lastToast = "Your legs ache from the detour. Trust your eyes as much as the parchment.";
+    state.lastToast = "Your legs ache from the detour. Compare the parchment against what your own eyes see.";
     renderStep();
   }
 
   /* -------------------- INSPECT ZOOM MODAL -------------------- */
+
+  function renderInspectHotspot(choice) {
+    dom.inspectHotspotLayer.innerHTML = "";
+    if (choice.rune) {
+      dom.inspectHotspotLayer.appendChild(createRuneHotspot(choice.rune, true));
+    }
+  }
 
   function openInspectModal(choice) {
     if (!state.started || state.finished) return;
     state.inspectedChoice = choice;
     state.inspectCount += 1;
     state.inspectStartMs = performance.now();
+
+    const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
 
     dom.inspectDirection.textContent = choice.direction;
     dom.inspectTitle.textContent = `Looking Closer · ${choice.direction}`;
@@ -737,8 +882,13 @@
         ? "The Unicorn's map warns against this path:"
         : "The Unicorn's map labels this:";
     dom.inspectMapClaim.textContent = `${claimPrefix} “${choice.mapLabel} — ${choice.mapSublabel}”`;
-    dom.inspectChooseBtn.textContent = `Take ${choice.direction} →`;
 
+    dom.inspectChooseBtn.disabled = isLocked;
+    dom.inspectChooseBtn.textContent = isLocked
+      ? `Locked (${state.claimedRunes.size}/${CONFIG.requiredRunesToDefeat} Ward-Runes)`
+      : `${choice.actionLabel || `Take ${choice.direction}`} →`;
+
+    renderInspectHotspot(choice);
     dom.inspectOverlay.hidden = false;
   }
 
@@ -752,11 +902,12 @@
     dom.inspectOverlay.hidden = true;
   }
 
-  /* -------------------- ENDINGS & LEDGER -------------------- */
+  /* -------------------- ENDINGS & CARTOGRAPHER'S LEDGER -------------------- */
 
   function populateLedger() {
     const stats = [
-      { label: "Time Remaining", value: formatTime(state.remainingSeconds) },
+      { label: "Strength Remaining", value: formatTime(state.remainingSeconds) },
+      { label: "Ward-Runes Claimed", value: `${state.claimedRunes.size} / ${CONFIG.requiredRunesToDefeat}` },
       { label: "Obeyed the Map", value: `${state.mapFollowedCount} time${state.mapFollowedCount === 1 ? "" : "s"}` },
       { label: "Trusted Your Eyes", value: `${state.mapDefiedCount} time${state.mapDefiedCount === 1 ? "" : "s"}` },
       {
@@ -765,9 +916,8 @@
       },
       {
         label: "Close Inspections",
-        value: `${state.inspectCount} (${Math.round(state.inspectTotalSeconds)}s spent looking)`
-      },
-      { label: "Steps Cleared", value: `${state.completedSteps.size} / ${STEPS.length}` }
+        value: `${state.inspectCount} (${Math.round(state.inspectTotalSeconds)}s looking)`
+      }
     ];
 
     dom.ledgerGrid.innerHTML = "";
@@ -792,30 +942,17 @@
     }
   }
 
-  function triggerPrototypeComplete() {
-    state.finished = true;
-    stopTimer();
-    closeInspectModal();
-
-    dom.endKicker.textContent = "3-Step UI Prototype Complete";
-    dom.endTitle.textContent = "Beyond the Misty Gorge";
-    dom.endNarrative.textContent =
-      "You ascend the unburned stone stairs through quiet wildflowers. Far above, cool silver mist curls around the Ash-Spire—not smoke, not flame. Whoever inked your map did not want you taking this road.";
-
-    populateLedger();
-    dom.endOverlay.hidden = false;
-  }
-
-  function triggerExhaustionEnding() {
+  function triggerEnding(endingId) {
     state.finished = true;
     stopTimer();
     closeInspectModal();
     dom.loopOverlay.hidden = true;
+    dom.runeOverlay.hidden = true;
 
-    dom.endKicker.textContent = "Strength Spent · 00:00";
-    dom.endTitle.textContent = "Swallowed by the Silver Mist";
-    dom.endNarrative.textContent =
-      "Your knees buckle beside the trail as the last of your strength drains away. You wait for the roar of a dragon, for flame in the sky—yet the mountains stay silent. Only the soft, measured click of silver hooves approaches through the mist.";
+    const ending = CONFIG.endings[endingId] || CONFIG.endings.clearEyes;
+    dom.endKicker.textContent = ending.kicker;
+    dom.endTitle.textContent = ending.title;
+    dom.endNarrative.textContent = ending.narrative;
 
     populateLedger();
     dom.endOverlay.hidden = false;
@@ -833,6 +970,8 @@
     state.completedSteps = new Set();
     state.revisitedStepId = null;
     state.remainingSeconds = CONFIG.totalSeconds;
+    state.claimedRunes = new Map();
+    state.truthRevealed = false;
     state.mapFollowedCount = 0;
     state.mapDefiedCount = 0;
     state.loopsCount = 0;
@@ -847,6 +986,7 @@
     dom.introOverlay.hidden = true;
     dom.endOverlay.hidden = true;
     dom.loopOverlay.hidden = true;
+    dom.runeOverlay.hidden = true;
     dom.inspectOverlay.hidden = true;
 
     updateTimerUI();
@@ -858,6 +998,7 @@
     dom.introSeal.textContent = CONFIG.intro.sealText;
     dom.introHeading.textContent = CONFIG.intro.heading;
     dom.introBody.innerHTML = CONFIG.intro.body.map((p) => `<p>${p}</p>`).join("");
+    dom.introSubhint.textContent = CONFIG.intro.subhint;
     dom.startBtn.textContent = CONFIG.intro.cta;
 
     updateTimerUI();
@@ -868,6 +1009,7 @@
   dom.startBtn.addEventListener("click", resetGame);
   dom.restartBtn.addEventListener("click", resetGame);
   dom.loopContinueBtn.addEventListener("click", continueAfterLoop);
+  dom.runeContinueBtn.addEventListener("click", closeRuneModal);
 
   dom.inspectCloseBtn.addEventListener("click", closeInspectModal);
   dom.inspectChooseBtn.addEventListener("click", () => {
@@ -882,8 +1024,12 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !dom.inspectOverlay.hidden) {
-      closeInspectModal();
+    if (e.key === "Escape") {
+      if (!dom.runeOverlay.hidden) {
+        closeRuneModal();
+      } else if (!dom.inspectOverlay.hidden) {
+        closeInspectModal();
+      }
     }
   });
 

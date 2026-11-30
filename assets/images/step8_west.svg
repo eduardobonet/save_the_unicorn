@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 896" width="1200" height="896">
+  <defs>
+    <filter id="paperGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 0.95 0 0 0  0 0.85 0 0 0  0 0 0 0.06 0" in="noise" result="tinted"/>
+      <feBlend mode="multiply" in="SourceGraphic" in2="tinted"/>
+    </filter>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="runeGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="mistBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4e6375"/><stop offset="60%" stop-color="#8da6b5"/><stop offset="100%" stop-color="#c3d4dc"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#paperGrain)">
+    <rect width="1200" height="896" fill="url(#sky)"/>
+     <!-- Twilight mountain silhouettes -->
+     <polygon points="0,470 270,240 530,380 820,210 1200,390 1200,520 0,520" fill="#637582" stroke="#313c45" stroke-width="3"/>
+     <!-- Ground & trail -->
+     <path d="M0,515 Q600,480 1200,515 L1200,896 L0,896 Z" fill="#4f5f47" stroke="#232c1f" stroke-width="3"/>
+     <path d="M445,896 C505,735 555,610 595,500 L665,500 C705,610 755,735 815,896 Z" fill="#a89a82" stroke="#453c2e" stroke-width="3"/>
+     <!-- Wayside Stone Shrine on the Left -->
+     <g transform="translate(105,310)">
+       <path d="M20,420 L20,120 L195,30 L370,120 L370,420 Z" fill="#8b8b85" stroke="#272928" stroke-width="4"/>
+       <path d="M85,420 L85,180 C85,120 305,120 305,180 L305,420 Z" fill="#3a454d" stroke="#1f2529" stroke-width="3"/>
+       <!-- Pale silver light inside shrine -->
+       <ellipse cx="195" cy="275" rx="95" ry="120" fill="#b7dff0" opacity="0.28" filter="url(#softGlow)"/>
+       <!-- EXHAUSTED SLEEPING TRAVELER clutching identical rolled silver-corded map -->
+       <g transform="translate(195, 345)">
+         <!-- Cloaked slumped body -->
+         <path d="M-78,75 C-75,5 -38,-45 0,-45 C42,-45 78,5 82,75 Z" fill="#47555e" stroke="#1c2226" stroke-width="3.5"/>
+         <!-- Slumped hood & pale sleeping head -->
+         <circle cx="-12" cy="-58" r="34" fill="#3b474f" stroke="#1c2226" stroke-width="3"/>
+         <ellipse cx="-2" cy="-52" rx="17" ry="19" fill="#d9cfc4"/>
+         <!-- Closed eyes -->
+         <path d="M-10,-52 Q-5,-48 0,-52 M4,-52 Q9,-48 13,-52" fill="none" stroke="#3c342e" stroke-width="2"/>
+         <!-- Identical rolled parchment map tied with glowing silver cord in their lap! -->
+         <g transform="translate(8, 28) rotate(-10)">
+           <rect x="-48" y="-13" width="96" height="26" rx="10" fill="#ead8b4" stroke="#4b3822" stroke-width="2.5"/>
+           <rect x="-6" y="-14" width="12" height="28" fill="#9fd4e8" stroke="#2c596e" stroke-width="2"/>
+           <path d="M0,14 C12,26 24,20 30,28" fill="none" stroke="#9fd4e8" stroke-width="3"/>
+         </g>
+       </g>
+     </g>
+     <!-- PROMINENT CARVED RUNE-STONE STELE in Right Foreground (Rune II at 936, 520 = 78%, 58%) -->
+     <g>
+       <path d="M845,790 L862,365 C892,318 982,318 1010,365 L1028,790 Z" fill="#8f8d84" stroke="#252522" stroke-width="5"/>
+       <rect x="880" y="458" width="112" height="124" rx="12" fill="#6f6e67" stroke="#2f2f2b" stroke-width="3"/>
+       <!-- Glowing Golden Ward-Rune II: The False Flame / Crossed Horn -->
+       <g transform="translate(936, 520)" filter="url(#runeGlow)">
+         <path d="M0,-34 C16,-14 24,2 24,16 C24,30 13,38 0,38 C-13,38 -24,30 -24,16 C-24,2 -16,-14 0,-34 Z" fill="none" stroke="#f5cf72" stroke-width="4"/>
+         <line x1="-30" y1="-24" x2="30" y2="28" stroke="#ffe599" stroke-width="4.5" stroke-linecap="round"/>
+         <line x1="30" y1="-24" x2="-30" y2="28" stroke="#ffe599" stroke-width="4.5" stroke-linecap="round"/>
+         <circle cx="0" cy="4" r="6" fill="#fff3c4"/>
+       </g>
+     </g>
+     <!-- Cool silver ground mist -->
+     <ellipse cx="600" cy="790" rx="560" ry="68" fill="#c7e2ee" opacity="0.28" filter="url(#mistBlur)"/>
+  </g>
+  <!-- Storybook ink vignette -->
+  <rect width="1200" height="896" fill="none" stroke="#241a10" stroke-opacity="0.35" stroke-width="16"/>
+</svg>

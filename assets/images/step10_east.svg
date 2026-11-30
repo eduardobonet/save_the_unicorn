@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 896" width="1200" height="896">
+  <defs>
+    <filter id="paperGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 0.95 0 0 0  0 0.85 0 0 0  0 0 0 0.06 0" in="noise" result="tinted"/>
+      <feBlend mode="multiply" in="SourceGraphic" in2="tinted"/>
+    </filter>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="runeGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="mistBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#83a8c4"/><stop offset="60%" stop-color="#dfd3b6"/><stop offset="100%" stop-color="#f0e1bc"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#paperGrain)">
+    <rect width="1200" height="896" fill="url(#sky)"/>
+     <!-- Distant sky & temple colonnade -->
+     <path d="M0,560 L1200,560 L1200,896 L0,896 Z" fill="#6f7d4c"/>
+     <!-- Sunlit climbing temple stairs on right -->
+     <polygon points="735,896 840,460 1040,460 1170,896" fill="#c7b99b" stroke="#423728" stroke-width="4"/>
+     <line x1="835" y1="480" x2="1045" y2="480" stroke="#594c38" stroke-width="3"/><line x1="825" y1="519.5" x2="1057" y2="519.5" stroke="#594c38" stroke-width="3"/><line x1="815" y1="559" x2="1069" y2="559" stroke="#594c38" stroke-width="3"/><line x1="805" y1="598.5" x2="1081" y2="598.5" stroke="#594c38" stroke-width="3"/><line x1="795" y1="638" x2="1093" y2="638" stroke="#594c38" stroke-width="3"/><line x1="785" y1="677.5" x2="1105" y2="677.5" stroke="#594c38" stroke-width="3"/><line x1="775" y1="717" x2="1117" y2="717" stroke="#594c38" stroke-width="3"/><line x1="765" y1="756.5" x2="1129" y2="756.5" stroke="#594c38" stroke-width="3"/><line x1="755" y1="796" x2="1141" y2="796" stroke="#594c38" stroke-width="3"/><line x1="745" y1="835.5" x2="1153" y2="835.5" stroke="#594c38" stroke-width="3"/>
+     <!-- Ruined column on far right -->
+     <rect x="1065" y="130" width="76" height="430" fill="#a89e8c" stroke="#362f25" stroke-width="4"/>
+     <!-- PROMINENT CARVED ANCIENT STONE FRIEZE WALL (Left-Center) -->
+     <g>
+       <rect x="68" y="140" width="680" height="635" rx="8" fill="#a69c89" stroke="#2d261e" stroke-width="5"/>
+       <rect x="96" y="170" width="624" height="425" fill="#8f8572" stroke="#453b2e" stroke-width="3"/>
+       <!-- Relief Carving: Crowned White Unicorn standing over kneeling sleeping travelers (NO dragon!) -->
+       <!-- Crown above Unicorn -->
+       <path d="M368,218 L382,195 L408,212 L434,195 L448,218 Z" fill="#d9cca8" stroke="#4a3f2f" stroke-width="3"/>
+       <!-- Regal Unicorn silhouette in stone relief -->
+       <g fill="#cfc5ad" stroke="#4a3f2f" stroke-width="3.5">
+         <!-- Horn -->
+         <polygon points="432,248 492,202 444,264"/>
+         <!-- Head & arched neck -->
+         <path d="M388,335 C382,285 398,242 430,245 C454,248 468,266 462,282 C446,288 430,285 426,315 Z"/>
+         <!-- Body & legs -->
+         <path d="M300,342 C335,315 415,315 445,342 L452,410 L432,410 L424,368 L335,368 L322,410 L300,410 Z"/>
+         <!-- Flowing tail -->
+         <path d="M300,348 C268,355 256,385 270,412" fill="none" stroke="#cfc5ad" stroke-width="8" stroke-linecap="round"/>
+       </g>
+       <!-- Golden energy wisps rising from kneeling sleepers to Unicorn's horn -->
+       <path d="M235,485 C295,410 390,345 470,224 M585,485 C540,395 505,315 476,224" fill="none" stroke="#f0d17d" stroke-width="4" stroke-dasharray="9 6" opacity="0.88"/>
+       <!-- Kneeling/sleeping travelers carved below -->
+       <path d="M185,555 C195,495 250,490 272,555 Z M530,555 C548,490 605,495 620,555 Z" fill="#b8ae96" stroke="#4a3f2f" stroke-width="3"/>
+       <!-- RUNE III CENTERPIECE CHISELED BELOW FRIEZE (Center: 408, 448 = 34%, 50%) -->
+       <rect x="352" y="392" width="112" height="112" rx="14" fill="#756d5d" stroke="#362e23" stroke-width="3"/>
+       <g transform="translate(408, 448)" filter="url(#runeGlow)">
+         <!-- Glowing Golden Ward-Rune III: Hearth-Unbinding Flame -->
+         <polygon points="0,-36 32,24 -32,24" fill="none" stroke="#f5cf72" stroke-width="4.5" stroke-linejoin="round"/>
+         <circle cx="0" cy="4" r="14" fill="none" stroke="#ffe599" stroke-width="4"/>
+         <line x1="0" y1="-22" x2="0" y2="30" stroke="#fff3c4" stroke-width="3.5"/>
+       </g>
+       <!-- Moss & vines on wall base -->
+       <path d="M68,690 Q240,655 410,695 T748,680 L748,775 L68,775 Z" fill="#536b36" opacity="0.72"/>
+     </g>
+  </g>
+  <!-- Storybook ink vignette -->
+  <rect width="1200" height="896" fill="none" stroke="#241a10" stroke-opacity="0.35" stroke-width="16"/>
+</svg>

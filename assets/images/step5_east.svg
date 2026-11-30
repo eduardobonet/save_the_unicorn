@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 896" width="1200" height="896">
+  <defs>
+    <filter id="paperGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 0.95 0 0 0  0 0.85 0 0 0  0 0 0 0.06 0" in="noise" result="tinted"/>
+      <feBlend mode="multiply" in="SourceGraphic" in2="tinted"/>
+    </filter>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="runeGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="mistBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#87a2b5"/><stop offset="55%" stop-color="#d7c9ab"/><stop offset="100%" stop-color="#ead7b3"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#paperGrain)">
+    <rect width="1200" height="896" fill="url(#sky)"/>
+     <!-- Distant mountains + lone Ash-Spire with pale curling mist/smoke -->
+     <polygon points="80,520 350,230 560,410 740,200 960,360 1160,240 1200,520" fill="#899299" stroke="#3e464d" stroke-width="3"/>
+     <!-- Distant Spire silhouette -->
+     <polygon points="722,240 740,88 758,240" fill="#4f565c" stroke="#282d31" stroke-width="2.5"/>
+     <!-- Pale curling plume around spire (looks like smoke from afar!) -->
+     <path d="M742,135 C785,95 855,115 910,75 C875,135 815,155 755,175 C700,190 660,150 615,170 C655,120 705,120 742,135 Z" fill="#e6ecf0" opacity="0.72" filter="url(#mistBlur)"/>
+     <!-- Green hills -->
+     <path d="M0,490 Q320,420 620,475 T1200,455 L1200,896 L0,896 Z" fill="#6b7a4b" stroke="#2d361d" stroke-width="3"/>
+     <!-- Ruined hilltop watchtower on left -->
+     <g transform="translate(150,245)">
+       <path d="M20,320 L35,45 L75,45 L75,80 L115,80 L115,45 L165,45 L180,320 Z" fill="#9c9381" stroke="#2b251d" stroke-width="4"/>
+       <rect x="85" y="135" width="32" height="62" rx="16" fill="#2c241b"/>
+       <path d="M25,180 Q90,155 170,210 L176,265 Q100,225 22,250 Z" fill="#526937" opacity="0.72"/>
+     </g>
+     <g transform="translate(980,440) scale(1.35)">
+    <rect x="-7" y="45" width="14" height="55" fill="#3a2819" stroke="#1e140c" stroke-width="2"/>
+    <path d="M0,-95 L-42,-25 L-18,-25 L-56,28 L-24,28 L-66,78 L66,78 L24,28 L56,28 L18,-25 L42,-25 Z" fill="#364f2f" stroke="#192417" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+     <g transform="translate(1090,470) scale(1.55)">
+    <rect x="-7" y="45" width="14" height="55" fill="#3a2819" stroke="#1e140c" stroke-width="2"/>
+    <path d="M0,-95 L-42,-25 L-18,-25 L-56,28 L-24,28 L-66,78 L66,78 L24,28 L56,28 L18,-25 L42,-25 Z" fill="#2b4025" stroke="#192417" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+     <!-- Wide solid carved stone stairway climbing cleanly uphill -->
+     <polygon points="410,896 585,495 695,495 885,896" fill="#b4a78c" stroke="#362d21" stroke-width="4"/>
+     <line x1="582" y1="515" x2="698" y2="515" stroke="#463b2c" stroke-width="2.2"/><line x1="568.25" y1="545.4166666666666" x2="713" y2="545.4166666666666" stroke="#463b2c" stroke-width="2.3666666666666667"/><line x1="554.5" y1="575.8333333333334" x2="728" y2="575.8333333333334" stroke="#463b2c" stroke-width="2.5333333333333337"/><line x1="540.75" y1="606.25" x2="743" y2="606.25" stroke="#463b2c" stroke-width="2.7"/><line x1="527" y1="636.6666666666666" x2="758" y2="636.6666666666666" stroke="#463b2c" stroke-width="2.8666666666666667"/><line x1="513.25" y1="667.0833333333334" x2="773" y2="667.0833333333334" stroke="#463b2c" stroke-width="3.0333333333333337"/><line x1="499.5" y1="697.5" x2="788" y2="697.5" stroke="#463b2c" stroke-width="3.2"/><line x1="485.75" y1="727.9166666666667" x2="803" y2="727.9166666666667" stroke="#463b2c" stroke-width="3.366666666666667"/><line x1="472" y1="758.3333333333333" x2="818" y2="758.3333333333333" stroke="#463b2c" stroke-width="3.533333333333333"/><line x1="458.25" y1="788.75" x2="833" y2="788.75" stroke="#463b2c" stroke-width="3.7"/><line x1="444.5" y1="819.1666666666667" x2="848" y2="819.1666666666667" stroke="#463b2c" stroke-width="3.866666666666667"/><line x1="430.75" y1="849.5833333333333" x2="863" y2="849.5833333333333" stroke="#463b2c" stroke-width="4.033333333333333"/>
+  </g>
+  <!-- Storybook ink vignette -->
+  <rect width="1200" height="896" fill="none" stroke="#241a10" stroke-opacity="0.35" stroke-width="16"/>
+</svg>

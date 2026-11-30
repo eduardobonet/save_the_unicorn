@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Silver Atlas — Road to the Ash-Spire</title>
+  <title>The Silver Atlas — Save the Unicorn</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -27,7 +27,7 @@
         </div>
         <div class="hud-location">
           <span class="hud-title">The Silver Atlas</span>
-          <span class="hud-region" id="hud-region">Step 1 of 3 · The Old Forest</span>
+          <span class="hud-region" id="hud-region">Step 1 of 12 · The Old Forest</span>
         </div>
       </div>
 
@@ -39,25 +39,33 @@
               <path d="M12 2C9.5 6 7 8.4 7 12.2C7 15.8 9.3 18.8 12 20C14.7 18.8 17 15.8 17 12.2C17 9.9 15.8 7.7 14.4 6.2C14.2 8 13.2 9.1 12.4 9.5C13.3 7.3 13 4.4 12 2Z" />
             </svg>
           </span>
-          <span class="timer-label">Before the Dragon Strikes</span>
+          <span class="timer-label" id="timer-label">Before the Dragon Strikes</span>
         </div>
         <div class="timer-display-row">
-          <span class="timer-value" id="timer-value">02:00</span>
+          <span class="timer-value" id="timer-value">03:30</span>
           <div class="timer-bar-track">
             <div class="timer-bar-fill" id="timer-bar-fill"></div>
           </div>
         </div>
       </div>
 
-      <!-- Right Progress & Fatigue Tracker -->
+      <!-- Right Progress, Ward-Runes & Fatigue Tracker -->
       <div class="hud-right">
+        <div class="rune-tracker" id="rune-tracker" aria-label="Ward-Runes discovered">
+          <span class="rune-tracker-label">Ward-Runes</span>
+          <div class="rune-slots" id="rune-slots"></div>
+        </div>
         <div class="fatigue-pill" id="fatigue-pill" hidden>
           <span class="fatigue-dot"></span>
           <span id="fatigue-text">Weary · 1 detour</span>
         </div>
-        <ol class="step-progress" id="step-progress" aria-label="Journey progress"></ol>
       </div>
     </header>
+
+    <!-- Compact 12-Step Journey Trail Bar -->
+    <nav class="journey-strip" aria-label="Journey progress">
+      <ol class="step-progress" id="step-progress"></ol>
+    </nav>
 
     <!-- ==================== MAIN SPLIT GAMEPLAY VIEW ==================== -->
     <main class="game-stage" id="game-stage">
@@ -65,7 +73,7 @@
       <section class="world-panel" aria-label="Paths before you">
         <div class="scene-header">
           <div class="scene-meta">
-            <span class="step-badge" id="step-badge">Step 1</span>
+            <span class="step-badge" id="step-badge">Step 1 of 12</span>
             <span class="region-tag" id="region-tag">The Old Forest</span>
           </div>
           <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
@@ -78,12 +86,12 @@
           <span id="journey-toast-text"></span>
         </div>
 
-        <!-- Path Choice Cards (2 cards now; supports 3 seamlessly later) -->
+        <!-- Path Choice Cards (2 cards Steps 1–11; 3 cards on Step 12) -->
         <div class="choices-grid" id="choices-grid"></div>
 
         <p class="inspect-hint">
           <span aria-hidden="true">⌕</span>
-          Compare the paths with the map on the right. Click any image or <strong>Inspect</strong> to look closer while the clock runs.
+          Compare the paths against the map on the right. Click any image or <strong>Inspect</strong> to look closer—and click any glowing Ward-Rune carved into the stones.
         </p>
       </section>
 
@@ -125,7 +133,7 @@
   </div>
 
   <!-- ==================== INTRO OVERLAY ==================== -->
-  <div class="overlay overlay--visible" id="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-heading">
+  <div class="overlay" id="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-heading">
     <div class="parchment-modal intro-modal">
       <div class="modal-crest" aria-hidden="true">
         <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -137,9 +145,7 @@
       <h2 class="modal-title" id="intro-heading">Save the Unicorn of the Ash-Spire</h2>
       <div class="modal-body" id="intro-body"></div>
       <div class="modal-divider" aria-hidden="true"><span>✦</span></div>
-      <p class="modal-subhint">
-        <strong>3-Step Prototype</strong> · Compare the illustrated paths on the left against the map on the right. Wrong trails will send you in tiring circles while the clock ticks down.
-      </p>
+      <p class="modal-subhint" id="intro-subhint"></p>
       <button type="button" class="btn-primary btn-large" id="start-btn">
         Unroll the Map &amp; Set Forth
       </button>
@@ -156,12 +162,16 @@
         </div>
         <div class="inspect-clock-pill" id="inspect-clock-pill">
           <span class="inspect-clock-dot"></span>
-          <span id="inspect-timer-value">02:00</span>
+          <span id="inspect-timer-value">03:30</span>
         </div>
       </div>
 
       <div class="inspect-image-frame">
-        <img id="inspect-image" src="" alt="" />
+        <div class="inspect-media-stage" id="inspect-media-stage">
+          <img id="inspect-image" src="" alt="" />
+          <!-- Clickable Ward-Rune hotspot injected dynamically when present -->
+          <div id="inspect-hotspot-layer" class="hotspot-layer"></div>
+        </div>
       </div>
 
       <div class="inspect-footer">
@@ -174,13 +184,24 @@
     </div>
   </div>
 
+  <!-- ==================== WARD-RUNE DISCOVERY MODAL ==================== -->
+  <div class="overlay" id="rune-overlay" role="dialog" aria-modal="true" aria-labelledby="rune-modal-title" hidden>
+    <div class="rune-modal">
+      <div class="rune-sigil-emblem" id="rune-modal-numeral" aria-hidden="true">I</div>
+      <p class="rune-kicker" id="rune-modal-kicker">Ward-Rune Claimed · 1 of 3</p>
+      <h2 class="rune-title" id="rune-modal-title">The Warden's Eye</h2>
+      <p class="rune-inscription" id="rune-modal-inscription"></p>
+      <button type="button" class="btn-primary" id="rune-continue-btn">Remember This Truth</button>
+    </div>
+  </div>
+
   <!-- ==================== LOOP-BACK DÉJÀ VU OVERLAY ==================== -->
   <div class="overlay" id="loop-overlay" role="dialog" aria-modal="true" aria-labelledby="loop-headline" hidden>
     <div class="loop-modal">
       <p class="loop-kicker">Led Astray · Time &amp; Strength Lost</p>
       <h2 class="loop-headline" id="loop-headline">A Bridge to Nowhere</h2>
       <p class="loop-message" id="loop-message"></p>
-      <div class="loop-penalty-tag" id="loop-penalty-tag">−12s · Returned to Greenbrook Vale</div>
+      <div class="loop-penalty-tag" id="loop-penalty-tag">−15s · Returned to High Watch</div>
       <button type="button" class="btn-primary" id="loop-continue-btn">Catch Your Breath &amp; Continue</button>
     </div>
   </div>
@@ -188,8 +209,8 @@
   <!-- ==================== END / LEDGER OVERLAY ==================== -->
   <div class="overlay" id="end-overlay" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
     <div class="parchment-modal end-modal">
-      <p class="modal-kicker" id="end-kicker">Prototype Complete</p>
-      <h2 class="modal-title" id="end-title">The Veil Begins to Lift</h2>
+      <p class="modal-kicker" id="end-kicker">Journey Complete</p>
+      <h2 class="modal-title" id="end-title">The Shattered Atlas</h2>
       <p class="end-narrative" id="end-narrative"></p>
 
       <div class="ledger-box">
