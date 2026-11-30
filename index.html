@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Silver Atlas — Road to the Ash-Spire</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle fatigue/exhaustion vignette that deepens when looped back -->
+  <div id="fatigue-vignette" class="fatigue-vignette" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- ==================== TOP HUD BAR ==================== -->
+    <header class="hud-bar" id="hud-bar">
+      <div class="hud-left">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+          </svg>
+        </div>
+        <div class="hud-location">
+          <span class="hud-title">The Silver Atlas</span>
+          <span class="hud-region" id="hud-region">Step 1 of 3 · The Old Forest</span>
+        </div>
+      </div>
+
+      <!-- Center Countdown Timer (Framed as Dragon Threat) -->
+      <div class="hud-timer-wrap" id="timer-wrap" role="timer" aria-live="off">
+        <div class="timer-label-row">
+          <span class="timer-flame-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+              <path d="M12 2C9.5 6 7 8.4 7 12.2C7 15.8 9.3 18.8 12 20C14.7 18.8 17 15.8 17 12.2C17 9.9 15.8 7.7 14.4 6.2C14.2 8 13.2 9.1 12.4 9.5C13.3 7.3 13 4.4 12 2Z" />
+            </svg>
+          </span>
+          <span class="timer-label">Before the Dragon Strikes</span>
+        </div>
+        <div class="timer-display-row">
+          <span class="timer-value" id="timer-value">02:00</span>
+          <div class="timer-bar-track">
+            <div class="timer-bar-fill" id="timer-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Progress & Fatigue Tracker -->
+      <div class="hud-right">
+        <div class="fatigue-pill" id="fatigue-pill" hidden>
+          <span class="fatigue-dot"></span>
+          <span id="fatigue-text">Weary · 1 detour</span>
+        </div>
+        <ol class="step-progress" id="step-progress" aria-label="Journey progress"></ol>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN SPLIT GAMEPLAY VIEW ==================== -->
+    <main class="game-stage" id="game-stage">
+      <!-- LEFT PANEL: What the Player Sees -->
+      <section class="world-panel" aria-label="Paths before you">
+        <div class="scene-header">
+          <div class="scene-meta">
+            <span class="step-badge" id="step-badge">Step 1</span>
+            <span class="region-tag" id="region-tag">The Old Forest</span>
+          </div>
+          <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
+          <p class="scene-prompt" id="scene-prompt"></p>
+        </div>
+
+        <!-- Subtle feedback banner from last choice -->
+        <div class="journey-toast" id="journey-toast" hidden>
+          <span class="toast-ornament" aria-hidden="true">✦</span>
+          <span id="journey-toast-text"></span>
+        </div>
+
+        <!-- Path Choice Cards (2 cards now; supports 3 seamlessly later) -->
+        <div class="choices-grid" id="choices-grid"></div>
+
+        <p class="inspect-hint">
+          <span aria-hidden="true">⌕</span>
+          Compare the paths with the map on the right. Click any image or <strong>Inspect</strong> to look closer while the clock runs.
+        </p>
+      </section>
+
+      <!-- RIGHT PANEL: The Unicorn's Tolkien Parchment Map -->
+      <aside class="map-panel" aria-label="The Unicorn's Map">
+        <div class="map-frame">
+          <div class="map-header">
+            <span class="map-header-title">The Unicorn's Map</span>
+            <span class="map-legend">
+              <span class="legend-star" aria-hidden="true">✦</span> Recommended Road
+            </span>
+          </div>
+
+          <div class="map-canvas-wrap">
+            <img
+              src="assets/images/map_parchment.jpg"
+              alt="Antique Tolkien-style fantasy parchment map of the realm"
+              class="map-bg-image"
+            />
+            <!-- Dynamic Cartography SVG Overlay -->
+            <svg
+              id="map-svg"
+              class="map-svg"
+              viewBox="0 0 600 800"
+              preserveAspectRatio="xMidYMid meet"
+              role="img"
+              aria-label="Current route and branching paths on the parchment map"
+            ></svg>
+          </div>
+
+          <!-- Unicorn's Calligraphic Margin Note -->
+          <div class="map-margin-note" id="map-margin-note">
+            <div class="margin-note-seal" aria-hidden="true">✦</div>
+            <p class="margin-note-text" id="margin-note-text"></p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== INTRO OVERLAY ==================== -->
+  <div class="overlay overlay--visible" id="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-heading">
+    <div class="parchment-modal intro-modal">
+      <div class="modal-crest" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="24" cy="24" r="20" stroke-dasharray="2 3" />
+          <path d="M24 6L27.5 18.5L40 22L27.5 25.5L24 38L20.5 25.5L8 22L20.5 18.5L24 6Z" fill="currentColor" fill-opacity="0.16" />
+        </svg>
+      </div>
+      <p class="modal-kicker" id="intro-seal">Given under the Silver Horn</p>
+      <h2 class="modal-title" id="intro-heading">Save the Unicorn of the Ash-Spire</h2>
+      <div class="modal-body" id="intro-body"></div>
+      <div class="modal-divider" aria-hidden="true"><span>✦</span></div>
+      <p class="modal-subhint">
+        <strong>3-Step Prototype</strong> · Compare the illustrated paths on the left against the map on the right. Wrong trails will send you in tiring circles while the clock ticks down.
+      </p>
+      <button type="button" class="btn-primary btn-large" id="start-btn">
+        Unroll the Map &amp; Set Forth
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== INSPECT IMAGE LIGHTBOX ==================== -->
+  <div class="overlay" id="inspect-overlay" role="dialog" aria-modal="true" aria-labelledby="inspect-title" hidden>
+    <div class="inspect-modal">
+      <div class="inspect-topbar">
+        <div class="inspect-heading-group">
+          <span class="inspect-badge" id="inspect-direction">West Path</span>
+          <h3 class="inspect-title" id="inspect-title">Inspecting the Trail</h3>
+        </div>
+        <div class="inspect-clock-pill" id="inspect-clock-pill">
+          <span class="inspect-clock-dot"></span>
+          <span id="inspect-timer-value">02:00</span>
+        </div>
+      </div>
+
+      <div class="inspect-image-frame">
+        <img id="inspect-image" src="" alt="" />
+      </div>
+
+      <div class="inspect-footer">
+        <p class="inspect-map-claim" id="inspect-map-claim"></p>
+        <div class="inspect-actions">
+          <button type="button" class="btn-secondary" id="inspect-close-btn">Step Back (Esc)</button>
+          <button type="button" class="btn-primary" id="inspect-choose-btn">Take This Path →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LOOP-BACK DÉJÀ VU OVERLAY ==================== -->
+  <div class="overlay" id="loop-overlay" role="dialog" aria-modal="true" aria-labelledby="loop-headline" hidden>
+    <div class="loop-modal">
+      <p class="loop-kicker">Led Astray · Time &amp; Strength Lost</p>
+      <h2 class="loop-headline" id="loop-headline">A Bridge to Nowhere</h2>
+      <p class="loop-message" id="loop-message"></p>
+      <div class="loop-penalty-tag" id="loop-penalty-tag">−12s · Returned to Greenbrook Vale</div>
+      <button type="button" class="btn-primary" id="loop-continue-btn">Catch Your Breath &amp; Continue</button>
+    </div>
+  </div>
+
+  <!-- ==================== END / LEDGER OVERLAY ==================== -->
+  <div class="overlay" id="end-overlay" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+    <div class="parchment-modal end-modal">
+      <p class="modal-kicker" id="end-kicker">Prototype Complete</p>
+      <h2 class="modal-title" id="end-title">The Veil Begins to Lift</h2>
+      <p class="end-narrative" id="end-narrative"></p>
+
+      <div class="ledger-box">
+        <h3 class="ledger-title">The Cartographer's Ledger</h3>
+        <div class="ledger-grid" id="ledger-grid"></div>
+        <div class="ledger-clues" id="ledger-clues" hidden></div>
+      </div>
+
+      <div class="end-actions">
+        <button type="button" class="btn-primary btn-large" id="restart-btn">Walk the Road Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="data/steps.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
