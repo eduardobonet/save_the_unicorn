@@ -330,7 +330,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "East Path",
-        image: "assets/images/step6_east.svg",
+        image: "assets/images/step6_east.jpg",
         imageAlt: "A narrow cliffside path completely flooded and washed away by a thundering white waterfall",
         mapLabel: "Waterfall Ledge",
         mapSublabel: "Washed Out",
@@ -470,7 +470,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step9_west.svg",
+        image: "assets/images/step9_west.jpg",
         imageAlt: "An ivy-draped stone gateway glistening with dew beside a wooden warning post marked with curved hoof-shaped gouges instead of claws",
         mapLabel: "Wyrm's Flame",
         mapSublabel: "Certain Doom!",
@@ -487,7 +487,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "East Path",
-        image: "assets/images/step9_east.svg",
+        image: "assets/images/step9_east.jpg",
         imageAlt: "A silver-misted archway where shimmering hoofprints curve sharply back downhill into valley fog",
         mapLabel: "Silver Shortcut",
         mapSublabel: "Run East!",
@@ -535,7 +535,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "East Path",
-        image: "assets/images/step10_east.svg",
+        image: "assets/images/step10_east.jpg",
         imageAlt: "Sunlit ruined temple stairs beside a carved ancient frieze of a crowned white unicorn drinking golden light from kneeling sleepers, with a glowing golden ward-rune at its center",
         mapLabel: "Cursed Ruins",
         mapSublabel: "Do Not Look!",
@@ -552,8 +552,8 @@ window.GAME_STEPS = [
           id: "rune_unbinding",
           numeral: "III",
           name: "The Hearth-Unbinding",
-          x: 34,
-          y: 50,
+          x: 51,
+          y: 48,
           inscription:
             "Etched beneath the crowned Unicorn relief: “Speak all three Ward-Runes beside true hearth-fire at the summit glade and cast the silver parchment to ash. The glamour will shatter, and the weary will wake.”"
         }
@@ -577,7 +577,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step11_west.svg",
+        image: "assets/images/step11_west.jpg",
         imageAlt: "A high moonlit alpine grass ridge where cool harmless pale silver mist drifts peacefully toward an open summit glade",
         mapLabel: "Dragon's Breath",
         mapSublabel: "Impassable!",
@@ -594,7 +594,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "East Path",
-        image: "assets/images/step11_east.svg",
+        image: "assets/images/step11_east.jpg",
         imageAlt: "A steep rocky switchback marked with silver ribbons winding unmistakably downhill toward the familiar ruined watchtower below",
         mapLabel: "Final Ascent",
         mapSublabel: "Trust the Map!",
