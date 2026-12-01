@@ -620,14 +620,27 @@
         );
       }
 
-      // Callout plaque (cleanly clamped inside map borders)
+      // Callout plaque (large, legible, cleanly clamped inside map borders)
       const isFinale = currentStep.choices.length === 3;
-      const boxW = isFinale ? 164 : 172;
-      const boxH = 42;
-      const boxX = Math.max(18, Math.min(600 - boxW - 18, bp.x - boxW / 2));
-      // Keep plaques cleanly below the top border on late steps
-      const placeBelow = bp.y < 145;
-      const boxY = placeBelow ? bp.y + 16 : bp.y - 56;
+      const boxW = isFinale ? 186 : 244;
+      const boxH = 58;
+      let boxX;
+      if (isFinale) {
+        boxX =
+          choice.id === "west"
+            ? 14
+            : choice.id === "east"
+              ? 600 - boxW - 14
+              : (600 - boxW) / 2;
+      } else {
+        boxX =
+          choice.id === "west"
+            ? Math.max(14, Math.min(286 - boxW, bp.x - boxW / 2))
+            : Math.min(600 - boxW - 14, Math.max(314, bp.x - boxW / 2));
+      }
+      // Keep plaques cleanly inside vertical bounds without overlapping
+      const placeBelow = bp.y < 150;
+      const boxY = placeBelow ? bp.y + 18 : bp.y - 72;
 
       gLabels.appendChild(
         svgEl("rect", {
@@ -635,14 +648,14 @@
           y: boxY,
           width: boxW,
           height: boxH,
-          rx: "6",
+          rx: "8",
           fill: choice.mapRecommended
-            ? "rgba(232, 243, 247, 0.94)"
+            ? "rgba(235, 246, 250, 0.96)"
             : choice.mapWarning
-              ? "rgba(247, 229, 222, 0.94)"
-              : "rgba(242, 230, 204, 0.94)",
-          stroke: choice.mapRecommended ? "#2d647d" : choice.mapWarning ? "#8f2e22" : "#7c5e3a",
-          "stroke-width": choice.mapRecommended ? "1.8" : "1.2"
+              ? "rgba(250, 232, 225, 0.96)"
+              : "rgba(246, 236, 214, 0.96)",
+          stroke: choice.mapRecommended ? "#215a75" : choice.mapWarning ? "#8f2e22" : "#6e5130",
+          "stroke-width": choice.mapRecommended ? "2.4" : "1.8"
         })
       );
 
@@ -652,12 +665,12 @@
           "text",
           {
             x: boxX + boxW / 2,
-            y: boxY + 17,
+            y: boxY + 24,
             "text-anchor": "middle",
             "font-family": "Cinzel, Georgia, serif",
-            "font-size": "10.8",
+            "font-size": isFinale ? "13.5" : "15.5",
             "font-weight": "700",
-            fill: choice.mapRecommended ? "#1a465b" : choice.mapWarning ? "#7d2218" : "#2e1f13"
+            fill: choice.mapRecommended ? "#12384a" : choice.mapWarning ? "#751d14" : "#24170c"
           },
           `${dirTag}: ${choice.mapLabel}`
         )
@@ -668,12 +681,13 @@
           "text",
           {
             x: boxX + boxW / 2,
-            y: boxY + 32,
+            y: boxY + 46,
             "text-anchor": "middle",
             "font-family": "Crimson Pro, Georgia, serif",
-            "font-size": "11.5",
+            "font-size": isFinale ? "14.5" : "16.5",
+            "font-weight": "600",
             "font-style": "italic",
-            fill: choice.mapRecommended ? "#275d75" : choice.mapWarning ? "#8f2e22" : "#5a422b"
+            fill: choice.mapRecommended ? "#1d5169" : choice.mapWarning ? "#8c261b" : "#4a3420"
           },
           choice.mapRecommended ? `✦ ${choice.mapSublabel}` : choice.mapSublabel
         )
@@ -691,9 +705,9 @@
           svgEl("circle", {
             cx: x,
             cy: y,
-            r: "17",
+            r: "18",
             fill: "#326d88",
-            opacity: "0.35",
+            opacity: "0.38",
             class: "map-player-pulse"
           })
         );
@@ -701,26 +715,41 @@
           svgEl("circle", {
             cx: x,
             cy: y,
-            r: "8.5",
+            r: "9",
             fill: "#e9f6fb",
             stroke: "#1d4f66",
-            "stroke-width": "2.8"
+            "stroke-width": "3"
+          })
+        );
+        const tagText = `STEP ${step.id} · ${name.toUpperCase()}`;
+        const pillW = Math.max(150, tagText.length * 9.5 + 24);
+        const pillX = Math.max(16, Math.min(600 - pillW - 16, x - pillW / 2));
+        const pillY = y + 16;
+        gLabels.appendChild(
+          svgEl("rect", {
+            x: pillX,
+            y: pillY,
+            width: pillW,
+            height: 26,
+            rx: "13",
+            fill: "rgba(246, 237, 218, 0.94)",
+            stroke: "#23546b",
+            "stroke-width": "1.6"
           })
         );
         gLabels.appendChild(
           svgEl(
             "text",
             {
-              x,
-              y: y + 25,
+              x: pillX + pillW / 2,
+              y: pillY + 17.5,
               "text-anchor": "middle",
               "font-family": "Cinzel, Georgia, serif",
-              "font-size": "11.5",
+              "font-size": "13.5",
               "font-weight": "700",
-              fill: "#1b3644",
-              filter: "url(#labelShadow)"
+              fill: "#14303d"
             },
-            `STEP ${step.id} · ${name.toUpperCase()}`
+            tagText
           )
         );
       } else {
@@ -728,7 +757,7 @@
           svgEl("circle", {
             cx: x,
             cy: y,
-            r: isDone ? "5" : "4.2",
+            r: isDone ? "5.2" : "4.5",
             fill: isDone ? "#4a331e" : "#e9dab8",
             stroke: "#4a331e",
             "stroke-width": "1.7"
@@ -744,10 +773,10 @@
         svgEl("circle", {
           cx: goal.x,
           cy: goal.y,
-          r: "12",
-          fill: "rgba(232, 243, 247, 0.52)",
+          r: "13",
+          fill: "rgba(232, 243, 247, 0.56)",
           stroke: "#2d5c73",
-          "stroke-width": "1.5",
+          "stroke-width": "1.6",
           "stroke-dasharray": "3 3"
         })
       );
@@ -756,26 +785,37 @@
           "text",
           {
             x: goal.x,
-            y: goal.y + 4.5,
+            y: goal.y + 5,
             "text-anchor": "middle",
-            "font-size": "14",
+            "font-size": "15",
             fill: "#1c485e"
           },
           "✦"
         )
       );
       gLabels.appendChild(
+        svgEl("rect", {
+          x: goal.x - 84,
+          y: goal.y - 44,
+          width: 168,
+          height: 26,
+          rx: "6",
+          fill: "rgba(246, 236, 214, 0.92)",
+          stroke: "#6e5130",
+          "stroke-width": "1.4"
+        })
+      );
+      gLabels.appendChild(
         svgEl(
           "text",
           {
             x: goal.x,
-            y: goal.y - 18,
+            y: goal.y - 26,
             "text-anchor": "middle",
             "font-family": "Cinzel, Georgia, serif",
-            "font-size": "12",
+            "font-size": "14.5",
             "font-weight": "700",
-            fill: "#26190f",
-            filter: "url(#labelShadow)"
+            fill: "#24170c"
           },
           goal.label.toUpperCase()
         )
