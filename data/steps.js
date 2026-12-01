@@ -34,7 +34,7 @@ window.GAME_CONFIG = {
       kicker: "Ending I of IV · Surrendered to the Ink",
       title: "The Willing Vessel",
       narrative:
-        "You obey the parchment one final time and step into the pale silver circle. There is no dragon, no smoke, no battle to fight—only the calm, ancient eyes of the Unicorn as warm golden light drifts from your chest into its gleaming horn. Your map falls gently into the moss beside dozens of others. You are so very tired, and the silver mist feels warm."
+        "You obey the parchment one final time and step into the pale silver circle. There is no dragon, no smoke, no battle to fight—only the calm, ancient eyes of the Unicorn as warm golden light drifts from your chest into its gleaming horn. Your map falls gently into the moss beside dozens of others. You are so very tired, and the silver mist feels warm. But something feels wrong. Shouldn't there be a dragon? Why do I feel so tired?"
     },
     clearEyes: {
       kicker: "Ending II of IV · Escaped the Glamour",
