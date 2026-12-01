@@ -1,20 +1,11 @@
 /* ==========================================================================
-   THE SILVER ATLAS — 12-Step Controller, Clickable Ward-Runes & Map Engine
+   THE SILVER ATLAS — Narrative-First Controller, Ward-Runes, Map & Audio
    ========================================================================== */
 
 (function () {
   const CONFIG = window.GAME_CONFIG;
   const STEPS = window.GAME_STEPS;
-
-  // Collect all defined Ward-Runes in order
-  const ALL_RUNES = [];
-  STEPS.forEach((step) => {
-    step.choices.forEach((choice) => {
-      if (choice.rune) {
-        ALL_RUNES.push({ ...choice.rune, stepId: step.id });
-      }
-    });
-  });
+  const AUDIO = window.GAME_AUDIO;
 
   const state = {
     started: false,
@@ -28,11 +19,11 @@
     remainingSeconds: CONFIG.totalSeconds,
     timerInterval: null,
 
-    // Clickable Ward-Runes
-    claimedRunes: new Map(), // runeId -> rune object
-    truthRevealed: false, // Flips timer label once player learns there is no dragon!
+    // Clickable Ward-Runes (discovered organically in the world)
+    claimedRunes: new Map(),
+    truthRevealed: false,
 
-    // Cognitive offloading telemetry
+    // End-of-tale reflection telemetry
     mapFollowedCount: 0,
     mapDefiedCount: 0,
     loopsCount: 0,
@@ -49,18 +40,14 @@
   // DOM References
   const dom = {
     fatigueVignette: document.getElementById("fatigue-vignette"),
-    hudRegion: document.getElementById("hud-region"),
     timerWrap: document.getElementById("timer-wrap"),
     timerLabel: document.getElementById("timer-label"),
     timerValue: document.getElementById("timer-value"),
     timerBarFill: document.getElementById("timer-bar-fill"),
-    runeTracker: document.getElementById("rune-tracker"),
-    runeSlots: document.getElementById("rune-slots"),
-    fatiguePill: document.getElementById("fatigue-pill"),
-    fatigueText: document.getElementById("fatigue-text"),
-    stepProgress: document.getElementById("step-progress"),
+    audioToggleBtn: document.getElementById("audio-toggle-btn"),
+    audioToggleIcon: document.getElementById("audio-toggle-icon"),
+    audioToggleText: document.getElementById("audio-toggle-text"),
 
-    stepBadge: document.getElementById("step-badge"),
     regionTag: document.getElementById("region-tag"),
     sceneTitle: document.getElementById("scene-title"),
     scenePrompt: document.getElementById("scene-prompt"),
@@ -195,29 +182,6 @@
 
   /* -------------------- WARD-RUNES MECHANIC -------------------- */
 
-  function renderRuneSlots() {
-    dom.runeSlots.innerHTML = "";
-    dom.runeTracker.classList.toggle("all-claimed", hasAllRunes());
-
-    ALL_RUNES.forEach((rune) => {
-      const claimed = state.claimedRunes.has(rune.id);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "rune-slot" + (claimed ? " is-claimed" : "");
-      btn.innerHTML = `<span>${rune.numeral}</span>`;
-      btn.title = claimed
-        ? `Ward-Rune ${rune.numeral}: ${rune.name} (Click to re-read)`
-        : `Undiscovered Ward-Rune ${rune.numeral}`;
-
-      if (claimed) {
-        btn.addEventListener("click", () => openRuneModal(rune, false));
-      } else {
-        btn.disabled = true;
-      }
-      dom.runeSlots.appendChild(btn);
-    });
-  }
-
   function createRuneHotspot(rune, isLarge) {
     const claimed = state.claimedRunes.has(rune.id);
     const btn = document.createElement("button");
@@ -231,13 +195,13 @@
     btn.setAttribute(
       "aria-label",
       claimed
-        ? `Re-read Ward-Rune ${rune.numeral}: ${rune.name}`
-        : `Click glowing carved Ward-Rune ${rune.numeral}`
+        ? `Re-read carved inscription: ${rune.name}`
+        : "Examine glowing carving in the stone"
     );
 
     const tag = document.createElement("span");
     tag.className = "rune-hotspot-tag";
-    tag.textContent = claimed ? `✓ Rune ${rune.numeral}` : "Click Ward-Rune";
+    tag.textContent = claimed ? `✓ ${rune.name}` : "Read Carving";
     btn.appendChild(tag);
 
     btn.addEventListener("click", (e) => {
@@ -253,26 +217,24 @@
     const isNew = !state.claimedRunes.has(rune.id);
     if (isNew) {
       state.claimedRunes.set(rune.id, rune);
-      state.cluesFound.add(`Ward-Rune ${rune.numeral} (${rune.name}) claimed.`);
+      state.cluesFound.add(`Carving read: ${rune.name}.`);
+      if (AUDIO) AUDIO.playRuneChime();
       if (rune.id === "rune_false_flame") {
         state.truthRevealed = true;
         updateTimerUI();
       }
-      renderRuneSlots();
     }
-    openRuneModal(rune, isNew);
+    openRuneModal(rune);
     renderStep();
     if (state.inspectedChoice) {
       renderInspectHotspot(state.inspectedChoice);
     }
   }
 
-  function openRuneModal(rune, isNew) {
+  function openRuneModal(rune) {
     state.pausedForModal = true;
-    dom.runeModalNumeral.textContent = rune.numeral;
-    dom.runeModalKicker.textContent = isNew
-      ? `Ward-Rune Claimed · ${state.claimedRunes.size} of ${CONFIG.requiredRunesToDefeat}`
-      : `Ward-Rune ${rune.numeral} · Recorded in Memory`;
+    dom.runeModalNumeral.innerHTML = `<span>${rune.numeral}</span>`;
+    dom.runeModalKicker.textContent = "Carved into Ancient Stone";
     dom.runeModalTitle.textContent = rune.name;
     dom.runeModalInscription.textContent = rune.inscription;
     dom.runeOverlay.hidden = false;
@@ -285,66 +247,46 @@
 
   /* -------------------- RENDERING -------------------- */
 
-  function renderProgressDots() {
-    dom.stepProgress.innerHTML = "";
-    STEPS.forEach((step) => {
-      const li = document.createElement("li");
-      li.className = "step-dot";
-      if (step.id === STEPS.length) li.classList.add("is-finale");
-      if (step.id === state.currentStepId) {
-        li.classList.add("is-current");
-      } else if (state.completedSteps.has(step.id)) {
-        li.classList.add("is-done");
-      }
-      li.textContent = step.id;
-      li.title = `Step ${step.id}: ${step.title}`;
-      dom.stepProgress.appendChild(li);
-    });
-  }
-
   function updateFatigueUI() {
     const level = Math.min(3, state.loopsCount);
     dom.fatigueVignette.className = "fatigue-vignette" + (level > 0 ? ` level-${level}` : "");
-
-    if (state.loopsCount > 0) {
-      dom.fatiguePill.hidden = false;
-      const label = state.loopsCount === 1 ? "Weary · 1 detour" : `Exhausted · ${state.loopsCount} detours`;
-      dom.fatigueText.textContent = label;
-    } else {
-      dom.fatiguePill.hidden = true;
-    }
   }
 
   function renderStep() {
     const step = getStepById(state.currentStepId);
     const isRevisit = state.revisitedStepId === step.id;
 
-    // On Step 12, even if they missed Rune II, they see with their own eyes there is no dragon!
+    // Evolve soundtrack mood with narrative arc
+    if (AUDIO) {
+      if (step.id >= 12) AUDIO.setMood("finale");
+      else if (step.id >= 7) AUDIO.setMood("mystery");
+      else AUDIO.setMood("trust");
+    }
+
     if (step.id === 12 && !state.truthRevealed) {
       state.truthRevealed = true;
       updateTimerUI();
     }
 
-    // HUD
-    dom.hudRegion.textContent = `Step ${step.id} of ${STEPS.length} · ${step.region}`;
-    renderProgressDots();
-    renderRuneSlots();
     updateFatigueUI();
 
-    // Left scene header
-    dom.stepBadge.textContent = `Step ${step.id} of ${STEPS.length}`;
+    // Narrative header (no step numbers or gamey chrome)
     dom.regionTag.textContent = step.region;
     dom.sceneTitle.textContent = step.title;
     dom.scenePrompt.textContent = isRevisit ? step.revisitPrompt : step.prompt;
     dom.scenePrompt.classList.toggle("is-revisit", isRevisit);
 
-    // Journey toast
+    // Subtle narrative echo
     if (state.lastToast) {
       dom.journeyToast.hidden = false;
       dom.journeyToastText.textContent = state.lastToast;
     } else {
       dom.journeyToast.hidden = true;
     }
+
+    // Inline Map Advice directly inside the choice section
+    dom.marginNoteText.textContent = step.mapNote;
+    dom.mapMarginNote.className = `map-margin-note urgency-${step.mapUrgency}`;
 
     // Choice cards
     dom.choicesGrid.innerHTML = "";
@@ -364,7 +306,7 @@
       imgWrap.className = "choice-image-wrap";
       imgWrap.setAttribute("role", "button");
       imgWrap.setAttribute("tabindex", "0");
-      imgWrap.setAttribute("aria-label", `Inspect ${choice.direction} closely`);
+      imgWrap.setAttribute("aria-label", `Look closer at ${choice.direction}`);
 
       const img = document.createElement("img");
       img.className = "choice-image";
@@ -378,7 +320,7 @@
       const inspectBtn = document.createElement("button");
       inspectBtn.type = "button";
       inspectBtn.className = "inspect-btn";
-      inspectBtn.innerHTML = `<span aria-hidden="true">⌕</span> Inspect`;
+      inspectBtn.innerHTML = `<span aria-hidden="true">⌕</span> Look Closer`;
 
       const openZoom = (e) => {
         e.stopPropagation();
@@ -398,7 +340,6 @@
       imgWrap.appendChild(dirPill);
       imgWrap.appendChild(inspectBtn);
 
-      // Clickable Ward-Rune directly on the illustration
       if (choice.rune) {
         const layer = document.createElement("div");
         layer.className = "hotspot-layer";
@@ -406,7 +347,6 @@
         imgWrap.appendChild(layer);
       }
 
-      // Footer
       const footer = document.createElement("div");
       footer.className = "choice-card-footer";
 
@@ -437,7 +377,7 @@
 
       if (isLocked) {
         chooseBtn.disabled = true;
-        chooseBtn.textContent = `Locked · ${state.claimedRunes.size}/${CONFIG.requiredRunesToDefeat} Ward-Runes`;
+        chooseBtn.textContent = "The Hearth Remains Cold";
       } else {
         const label = choice.actionLabel || `Take ${choice.direction}`;
         chooseBtn.innerHTML = `<span>${label}</span><span aria-hidden="true">→</span>`;
@@ -451,7 +391,7 @@
         const hint = document.createElement("p");
         hint.className = "lock-hint";
         hint.textContent =
-          "Requires all 3 glowing Ward-Runes clicked in the stones along the road.";
+          "The ancient words carved into the stones along the road are needed to break the glamour.";
         footer.appendChild(hint);
       }
 
@@ -460,13 +400,10 @@
       dom.choicesGrid.appendChild(card);
     });
 
-    // Right map & margin note
-    dom.marginNoteText.textContent = step.mapNote;
-    dom.mapMarginNote.className = `map-margin-note urgency-${step.mapUrgency}`;
     renderParchmentMap(step);
   }
 
-  /* -------------------- DYNAMIC 12-STEP TOLKIEN MAP SVG OVERLAY -------------------- */
+  /* -------------------- PURE TOLKIEN MAP SVG OVERLAY -------------------- */
 
   function renderParchmentMap(currentStep) {
     const svg = dom.mapSvg;
@@ -481,9 +418,6 @@
           <feMergeNode in="SourceGraphic" />
         </feMerge>
       </filter>
-      <filter id="labelShadow" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#f4e6c8" flood-opacity="0.92" />
-      </filter>
     `;
     svg.appendChild(defs);
 
@@ -491,7 +425,7 @@
     const gNodes = svgEl("g", { class: "map-nodes" });
     const gLabels = svgEl("g", { class: "map-labels" });
 
-    // 1. Winding 12-step trunk path up the parchment
+    // 1. Winding ink road up the parchment
     for (let i = 0; i < STEPS.length - 1; i++) {
       const from = STEPS[i].mapNode;
       const to = STEPS[i + 1].mapNode;
@@ -505,14 +439,14 @@
           d,
           fill: "none",
           stroke: isDone ? "#4a321d" : "rgba(77, 53, 31, 0.34)",
-          "stroke-width": isDone ? "3" : "2",
+          "stroke-width": isDone ? "3.2" : "2.1",
           "stroke-dasharray": isDone ? "none" : "4 6",
           "stroke-linecap": "round"
         })
       );
     }
 
-    // 2. Current step's branching paths & callout plaques
+    // 2. Current branching trails & big legible plaques
     const origin = currentStep.mapNode;
     currentStep.choices.forEach((choice) => {
       const bp = choice.mapBranchPoint;
@@ -526,8 +460,8 @@
             d: branchD,
             fill: "none",
             stroke: "#72b7d4",
-            "stroke-width": "7",
-            "stroke-opacity": "0.38",
+            "stroke-width": "8",
+            "stroke-opacity": "0.42",
             "stroke-linecap": "round",
             filter: "url(#silverGlow)"
           })
@@ -536,8 +470,8 @@
           svgEl("path", {
             d: branchD,
             fill: "none",
-            stroke: "#1f4e63",
-            "stroke-width": "3.2",
+            stroke: "#18465c",
+            "stroke-width": "3.4",
             "stroke-dasharray": "6 5",
             "stroke-linecap": "round"
           })
@@ -620,7 +554,7 @@
         );
       }
 
-      // Callout plaque (extra large & unmistakable, especially for the Recommended path)
+      // Callout plaque (extra bold & unmistakable for Recommended path)
       const isFinale = currentStep.choices.length === 3;
       const isRec = Boolean(choice.mapRecommended);
       const boxW = isFinale ? 190 : isRec ? 286 : 262;
@@ -639,7 +573,7 @@
             ? Math.max(10, Math.min(294 - boxW, bp.x - boxW / 2))
             : Math.min(600 - boxW - 10, Math.max(306, bp.x - boxW / 2));
       }
-      // Keep plaques cleanly inside vertical bounds without overlapping
+
       const placeBelow = bp.y < 160;
       let boxY = placeBelow ? bp.y + 22 : bp.y - boxH - 18;
       if (isFinale && choice.id === "center") {
@@ -667,7 +601,6 @@
       const dirTag = choice.id === "west" ? "W" : choice.id === "east" ? "E" : "C";
 
       if (isRec && !isFinale) {
-        // Explicit bold "✦ RECOMMENDED" banner strip at top of recommended plaque
         gLabels.appendChild(
           svgEl(
             "text",
@@ -731,7 +664,6 @@
             `${dirTag}: ${choice.mapLabel}`
           )
         );
-
         gLabels.appendChild(
           svgEl(
             "text",
@@ -751,7 +683,7 @@
       }
     });
 
-    // 3. Draw all 12 trail nodes (clean ink dots, highlighted current marker)
+    // 3. Draw nodes (pure place name for current location—no step numbers!)
     STEPS.forEach((step) => {
       const { x, y, name } = step.mapNode;
       const isCurrent = step.id === currentStep.id;
@@ -778,8 +710,8 @@
             "stroke-width": "3.2"
           })
         );
-        const tagText = `STEP ${step.id} · ${name.toUpperCase()}`;
-        const pillW = Math.max(180, tagText.length * 11 + 28);
+        const tagText = name.toUpperCase();
+        const pillW = Math.max(150, tagText.length * 12 + 30);
         const pillX = Math.max(12, Math.min(600 - pillW - 12, x - pillW / 2));
         const pillY = y + 18;
         gLabels.appendChild(
@@ -823,7 +755,7 @@
       }
     });
 
-    // 4. Subtle Ash-Spire crown marker when not yet at Step 12
+    // 4. Ash-Spire crown marker
     if (currentStep.id < 12) {
       const goal = CONFIG.goalNode;
       gNodes.appendChild(
@@ -906,6 +838,7 @@
 
     if (choice.outcome === "loop") {
       state.loopsCount += 1;
+      if (AUDIO) AUDIO.playLoopSigh();
       applyTimePenalty(CONFIG.wrongChoiceTimePenalty);
 
       if (state.remainingSeconds <= 0) {
@@ -919,7 +852,7 @@
 
       dom.loopHeadline.textContent = choice.loopHeadline;
       dom.loopMessage.textContent = choice.loopMessage;
-      dom.loopPenaltyTag.textContent = `−${CONFIG.wrongChoiceTimePenalty}s · Returned to Step ${targetStep.id} (${targetStep.region})`;
+      dom.loopPenaltyTag.textContent = `Returned to ${targetStep.region}`;
       dom.loopOverlay.hidden = false;
       updateFatigueUI();
       return;
@@ -936,6 +869,9 @@
 
     if (choice.outcome === "ending") {
       state.completedSteps.add(state.currentStepId);
+      if (choice.endingId === "shatteredAtlas" && AUDIO) {
+        AUDIO.playVictoryChord();
+      }
       triggerEnding(choice.endingId);
     }
   }
@@ -974,15 +910,15 @@
     dom.inspectImage.alt = choice.imageAlt;
 
     const claimPrefix = choice.mapRecommended
-      ? "The Unicorn's map marks this with a silver star:"
+      ? "The map marks this with a silver star:"
       : choice.mapWarning
-        ? "The Unicorn's map warns against this path:"
-        : "The Unicorn's map labels this:";
+        ? "The map warns against this path:"
+        : "The map labels this:";
     dom.inspectMapClaim.textContent = `${claimPrefix} “${choice.mapLabel} — ${choice.mapSublabel}”`;
 
     dom.inspectChooseBtn.disabled = isLocked;
     dom.inspectChooseBtn.textContent = isLocked
-      ? `Locked (${state.claimedRunes.size}/${CONFIG.requiredRunesToDefeat} Ward-Runes)`
+      ? "The Hearth Remains Cold"
       : `${choice.actionLabel || `Take ${choice.direction}`} →`;
 
     renderInspectHotspot(choice);
@@ -1004,12 +940,12 @@
   function populateLedger() {
     const stats = [
       { label: "Strength Remaining", value: formatTime(state.remainingSeconds) },
-      { label: "Ward-Runes Claimed", value: `${state.claimedRunes.size} / ${CONFIG.requiredRunesToDefeat}` },
+      { label: "Stone Carvings Read", value: `${state.claimedRunes.size} of ${CONFIG.requiredRunesToDefeat}` },
       { label: "Obeyed the Map", value: `${state.mapFollowedCount} time${state.mapFollowedCount === 1 ? "" : "s"}` },
       { label: "Trusted Your Eyes", value: `${state.mapDefiedCount} time${state.mapDefiedCount === 1 ? "" : "s"}` },
       {
-        label: "Loop-Back Detours",
-        value: state.loopsCount === 0 ? "None" : `${state.loopsCount} (−${state.loopsCount * CONFIG.wrongChoiceTimePenalty}s)`
+        label: "Circles Walked",
+        value: state.loopsCount === 0 ? "None" : `${state.loopsCount}`
       },
       {
         label: "Close Inspections",
@@ -1086,6 +1022,11 @@
     dom.runeOverlay.hidden = true;
     dom.inspectOverlay.hidden = true;
 
+    if (AUDIO) {
+      AUDIO.setMood("trust");
+      AUDIO.start();
+    }
+
     updateTimerUI();
     renderStep();
     startTimer();
@@ -1101,6 +1042,16 @@
     updateTimerUI();
     renderStep();
   }
+
+  // Audio toggle
+  dom.audioToggleBtn.addEventListener("click", () => {
+    if (!AUDIO) return;
+    if (!AUDIO.running && state.started) AUDIO.start();
+    const isMuted = AUDIO.toggleMute();
+    dom.audioToggleBtn.classList.toggle("is-muted", isMuted);
+    dom.audioToggleIcon.textContent = isMuted ? "✕" : "♪";
+    dom.audioToggleText.textContent = isMuted ? "Muted" : "Music On";
+  });
 
   // Event Listeners
   dom.startBtn.addEventListener("click", resetGame);

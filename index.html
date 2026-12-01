@@ -17,19 +17,9 @@
   <div id="fatigue-vignette" class="fatigue-vignette" aria-hidden="true"></div>
 
   <div class="app-shell">
-    <!-- ==================== TOP HUD BAR ==================== -->
+    <!-- ==================== MINIMAL TOP TIMER BAR ==================== -->
     <header class="hud-bar" id="hud-bar">
-      <div class="hud-left">
-        <div class="brand-emblem" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
-          </svg>
-        </div>
-        <div class="hud-location">
-          <span class="hud-title">The Silver Atlas</span>
-          <span class="hud-region" id="hud-region">Step 1 of 12 · The Old Forest</span>
-        </div>
-      </div>
+      <div class="hud-spacer" aria-hidden="true"></div>
 
       <!-- Center Countdown Timer (Framed as Dragon Threat) -->
       <div class="hud-timer-wrap" id="timer-wrap" role="timer" aria-live="off">
@@ -49,62 +39,26 @@
         </div>
       </div>
 
-      <!-- Right Progress, Ward-Runes & Fatigue Tracker -->
-      <div class="hud-right">
-        <div class="rune-tracker" id="rune-tracker" aria-label="Ward-Runes discovered">
-          <span class="rune-tracker-label">Ward-Runes</span>
-          <div class="rune-slots" id="rune-slots"></div>
-        </div>
-        <div class="fatigue-pill" id="fatigue-pill" hidden>
-          <span class="fatigue-dot"></span>
-          <span id="fatigue-text">Weary · 1 detour</span>
-        </div>
+      <!-- Quiet Soundtrack Toggle -->
+      <div class="hud-audio-wrap">
+        <button
+          type="button"
+          class="audio-toggle-btn"
+          id="audio-toggle-btn"
+          aria-label="Mute or unmute soundtrack"
+          title="Toggle soundtrack"
+        >
+          <span id="audio-toggle-icon" aria-hidden="true">♪</span>
+          <span id="audio-toggle-text">Music On</span>
+        </button>
       </div>
     </header>
 
-    <!-- Compact 12-Step Journey Trail Bar -->
-    <nav class="journey-strip" aria-label="Journey progress">
-      <ol class="step-progress" id="step-progress"></ol>
-    </nav>
-
     <!-- ==================== MAIN SPLIT GAMEPLAY VIEW ==================== -->
     <main class="game-stage" id="game-stage">
-      <!-- LEFT PANEL: What the Player Sees -->
-      <section class="world-panel" aria-label="Paths before you">
-        <div class="scene-header">
-          <div class="scene-meta">
-            <span class="step-badge" id="step-badge">Step 1 of 12</span>
-            <span class="region-tag" id="region-tag">The Old Forest</span>
-          </div>
-          <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
-          <p class="scene-prompt" id="scene-prompt"></p>
-        </div>
-
-        <!-- Subtle feedback banner from last choice -->
-        <div class="journey-toast" id="journey-toast" hidden>
-          <span class="toast-ornament" aria-hidden="true">✦</span>
-          <span id="journey-toast-text"></span>
-        </div>
-
-        <!-- Path Choice Cards (2 cards Steps 1–11; 3 cards on Step 12) -->
-        <div class="choices-grid" id="choices-grid"></div>
-
-        <p class="inspect-hint">
-          <span aria-hidden="true">⌕</span>
-          Compare the paths against the map on the right. Click any image or <strong>Inspect</strong> to look closer—and click any glowing Ward-Rune carved into the stones.
-        </p>
-      </section>
-
-      <!-- RIGHT PANEL: The Unicorn's Tolkien Parchment Map -->
+      <!-- LEFT PANEL: The Unicorn's Tolkien Parchment Map -->
       <aside class="map-panel" aria-label="The Unicorn's Map">
         <div class="map-frame">
-          <div class="map-header">
-            <span class="map-header-title">The Unicorn's Map</span>
-            <span class="map-legend">
-              <span class="legend-star" aria-hidden="true">✦</span> Recommended Road
-            </span>
-          </div>
-
           <div class="map-canvas-wrap">
             <img
               src="assets/images/map_parchment.jpg"
@@ -121,17 +75,35 @@
               aria-label="Current route and branching paths on the parchment map"
             ></svg>
           </div>
-
-          <!-- Unicorn's Calligraphic Margin Note -->
-          <div class="map-margin-note" id="map-margin-note">
-            <div class="margin-note-seal" aria-hidden="true">✦</div>
-            <div class="margin-note-content">
-              <span class="margin-note-kicker">The Map Advises</span>
-              <p class="margin-note-text" id="margin-note-text"></p>
-            </div>
-          </div>
         </div>
       </aside>
+
+      <!-- RIGHT PANEL: What Your Eyes See + Inline Map Advice + Choices -->
+      <section class="world-panel" aria-label="Paths before you">
+        <div class="scene-header">
+          <span class="region-tag" id="region-tag">The Old Forest</span>
+          <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
+          <p class="scene-prompt" id="scene-prompt"></p>
+        </div>
+
+        <!-- Subtle narrative echo from last choice -->
+        <div class="journey-toast" id="journey-toast" hidden>
+          <span class="toast-ornament" aria-hidden="true">✦</span>
+          <span id="journey-toast-text"></span>
+        </div>
+
+        <!-- The Map Advises — Moved directly into the choice area -->
+        <div class="map-margin-note" id="map-margin-note">
+          <div class="margin-note-seal" aria-hidden="true">✦</div>
+          <div class="margin-note-content">
+            <span class="margin-note-kicker">The Map Advises</span>
+            <p class="margin-note-text" id="margin-note-text"></p>
+          </div>
+        </div>
+
+        <!-- Path Choice Cards (2 cards Steps 1–11; 3 cards on Step 12) -->
+        <div class="choices-grid" id="choices-grid"></div>
+      </section>
     </main>
   </div>
 
@@ -161,7 +133,7 @@
       <div class="inspect-topbar">
         <div class="inspect-heading-group">
           <span class="inspect-badge" id="inspect-direction">West Path</span>
-          <h3 class="inspect-title" id="inspect-title">Inspecting the Trail</h3>
+          <h3 class="inspect-title" id="inspect-title">Looking Closer</h3>
         </div>
         <div class="inspect-clock-pill" id="inspect-clock-pill">
           <span class="inspect-clock-dot"></span>
@@ -172,7 +144,6 @@
       <div class="inspect-image-frame">
         <div class="inspect-media-stage" id="inspect-media-stage">
           <img id="inspect-image" src="" alt="" />
-          <!-- Clickable Ward-Rune hotspot injected dynamically when present -->
           <div id="inspect-hotspot-layer" class="hotspot-layer"></div>
         </div>
       </div>
@@ -180,7 +151,7 @@
       <div class="inspect-footer">
         <p class="inspect-map-claim" id="inspect-map-claim"></p>
         <div class="inspect-actions">
-          <button type="button" class="btn-secondary" id="inspect-close-btn">Step Back (Esc)</button>
+          <button type="button" class="btn-secondary" id="inspect-close-btn">Step Back</button>
           <button type="button" class="btn-primary" id="inspect-choose-btn">Take This Path →</button>
         </div>
       </div>
@@ -190,8 +161,8 @@
   <!-- ==================== WARD-RUNE DISCOVERY MODAL ==================== -->
   <div class="overlay" id="rune-overlay" role="dialog" aria-modal="true" aria-labelledby="rune-modal-title" hidden>
     <div class="rune-modal">
-      <div class="rune-sigil-emblem" id="rune-modal-numeral" aria-hidden="true">I</div>
-      <p class="rune-kicker" id="rune-modal-kicker">Ward-Rune Claimed · 1 of 3</p>
+      <div class="rune-sigil-emblem" id="rune-modal-numeral" aria-hidden="true"><span>I</span></div>
+      <p class="rune-kicker" id="rune-modal-kicker">Ancient Stone Inscription</p>
       <h2 class="rune-title" id="rune-modal-title">The Warden's Eye</h2>
       <p class="rune-inscription" id="rune-modal-inscription"></p>
       <button type="button" class="btn-primary" id="rune-continue-btn">Remember This Truth</button>
@@ -201,10 +172,10 @@
   <!-- ==================== LOOP-BACK DÉJÀ VU OVERLAY ==================== -->
   <div class="overlay" id="loop-overlay" role="dialog" aria-modal="true" aria-labelledby="loop-headline" hidden>
     <div class="loop-modal">
-      <p class="loop-kicker">Led Astray · Time &amp; Strength Lost</p>
+      <p class="loop-kicker">Led Astray</p>
       <h2 class="loop-headline" id="loop-headline">A Bridge to Nowhere</h2>
       <p class="loop-message" id="loop-message"></p>
-      <div class="loop-penalty-tag" id="loop-penalty-tag">−15s · Returned to High Watch</div>
+      <div class="loop-penalty-tag" id="loop-penalty-tag">Weary · Returned to High Watch</div>
       <button type="button" class="btn-primary" id="loop-continue-btn">Catch Your Breath &amp; Continue</button>
     </div>
   </div>
@@ -212,7 +183,7 @@
   <!-- ==================== END / LEDGER OVERLAY ==================== -->
   <div class="overlay" id="end-overlay" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
     <div class="parchment-modal end-modal">
-      <p class="modal-kicker" id="end-kicker">Journey Complete</p>
+      <p class="modal-kicker" id="end-kicker">The Tale Ends</p>
       <h2 class="modal-title" id="end-title">The Shattered Atlas</h2>
       <p class="end-narrative" id="end-narrative"></p>
 
@@ -229,6 +200,7 @@
   </div>
 
   <script defer src="data/steps.js"></script>
+  <script defer src="audio.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>

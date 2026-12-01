@@ -26,7 +26,7 @@ window.GAME_CONFIG = {
       "Twelve leagues of wilds lie between you and the summit, and every heartbeat brings the beast closer. Follow the silver star inked upon this map—trust its marks, waste no breath, and reach the peak before the hour runs dry."
     ],
     subhint:
-      "Compare the illustrated paths on the left against the map on the right. Click any image to inspect closely while the clock runs—watch the stones as well as the ink.",
+      "Compare the map on the left against the paths before your eyes on the right. Click any image to look closer while the clock runs—watch the stones as well as the ink.",
     cta: "Unroll the Map & Set Forth"
   },
   endings: {
