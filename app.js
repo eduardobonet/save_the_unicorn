@@ -1,5 +1,6 @@
 /* ==========================================================================
-   THE SILVER ATLAS — Narrative-First Controller, Ward-Runes, Map & Audio
+   THE SILVER ATLAS — Full-Viewport Single-View Controller (Paths OR Map)
+   Bottom single-line control dock, clickable map paths, & portrait mobile support.
    ========================================================================== */
 
 (function () {
@@ -11,6 +12,7 @@
     started: false,
     finished: false,
     pausedForModal: false,
+    activeView: "paths", // "paths" | "map"
     currentStepId: 1,
     visitedSteps: new Set(),
     completedSteps: new Set(),
@@ -19,11 +21,9 @@
     remainingSeconds: CONFIG.totalSeconds,
     timerInterval: null,
 
-    // Clickable Ward-Runes (discovered organically in the world)
     claimedRunes: new Map(),
     truthRevealed: false,
 
-    // End-of-tale reflection telemetry
     mapFollowedCount: 0,
     mapDefiedCount: 0,
     loopsCount: 0,
@@ -39,25 +39,30 @@
 
   // DOM References
   const dom = {
+    appShell: document.getElementById("app-shell"),
     fatigueVignette: document.getElementById("fatigue-vignette"),
-    timerWrap: document.getElementById("timer-wrap"),
-    timerLabel: document.getElementById("timer-label"),
-    timerValue: document.getElementById("timer-value"),
-    timerBarFill: document.getElementById("timer-bar-fill"),
-    audioToggleBtn: document.getElementById("audio-toggle-btn"),
-    audioToggleIcon: document.getElementById("audio-toggle-icon"),
-    audioToggleText: document.getElementById("audio-toggle-text"),
 
     regionTag: document.getElementById("region-tag"),
     sceneTitle: document.getElementById("scene-title"),
     scenePrompt: document.getElementById("scene-prompt"),
+    mapAdviceInline: document.getElementById("map-advice-inline"),
+    adviceText: document.getElementById("advice-text"),
     journeyToast: document.getElementById("journey-toast"),
     journeyToastText: document.getElementById("journey-toast-text"),
     choicesGrid: document.getElementById("choices-grid"),
 
+    mapViewAdvice: document.getElementById("map-view-advice"),
+    mapAdviceText: document.getElementById("map-advice-text"),
     mapSvg: document.getElementById("map-svg"),
-    mapMarginNote: document.getElementById("map-margin-note"),
-    marginNoteText: document.getElementById("margin-note-text"),
+
+    dockChoices: document.getElementById("dock-choices"),
+    btnViewMap: document.getElementById("btn-view-map"),
+    btnSeePaths: document.getElementById("btn-see-paths"),
+    timerWrap: document.getElementById("timer-wrap"),
+    timerLabel: document.getElementById("timer-label"),
+    timerValue: document.getElementById("timer-value"),
+    audioToggleBtn: document.getElementById("audio-toggle-btn"),
+    audioToggleIcon: document.getElementById("audio-toggle-icon"),
 
     introOverlay: document.getElementById("intro-overlay"),
     introSeal: document.getElementById("intro-seal"),
@@ -126,6 +131,31 @@
     return el;
   }
 
+  function getDockButtonLabel(choice, isFinale, isLocked) {
+    if (isFinale) {
+      if (choice.id === "west") return "Silver Light";
+      if (choice.id === "center") return "Walk Away";
+      return isLocked ? "Hearth Cold" : "Burn Atlas";
+    }
+    if (choice.id === "west") return "← Go West";
+    if (choice.id === "east") return "Go East →";
+    return choice.direction;
+  }
+
+  /* -------------------- VIEW SWITCHING (EITHER MAP OR PATHS) -------------------- */
+
+  function setView(view) {
+    const next = view === "map" ? "map" : "paths";
+    state.activeView = next;
+    dom.appShell.setAttribute("data-view", next);
+
+    const isMap = next === "map";
+    dom.btnViewMap.classList.toggle("is-active", isMap);
+    dom.btnViewMap.setAttribute("aria-pressed", String(isMap));
+    dom.btnSeePaths.classList.toggle("is-active", !isMap);
+    dom.btnSeePaths.setAttribute("aria-pressed", String(!isMap));
+  }
+
   /* -------------------- TIMER -------------------- */
 
   function updateTimerUI() {
@@ -133,13 +163,11 @@
     dom.timerValue.textContent = formatted;
     dom.inspectTimerValue.textContent = formatted;
 
-    const pct = Math.max(0, Math.min(100, (state.remainingSeconds / CONFIG.totalSeconds) * 100));
-    dom.timerBarFill.style.width = `${pct}%`;
-
     const isUrgent = state.remainingSeconds <= 90;
     dom.timerWrap.classList.toggle("is-urgent", isUrgent);
     dom.timerWrap.classList.toggle("truth-revealed", state.truthRevealed);
-    dom.timerLabel.textContent = state.truthRevealed
+    dom.timerLabel.textContent = state.truthRevealed ? "Strength" : "Dragon";
+    dom.timerWrap.title = state.truthRevealed
       ? "Your Remaining Strength"
       : "Before the Dragon Strikes";
   }
@@ -252,11 +280,36 @@
     dom.fatigueVignette.className = "fatigue-vignette" + (level > 0 ? ` level-${level}` : "");
   }
 
+  function renderDockChoices(step) {
+    dom.dockChoices.innerHTML = "";
+    const isFinale = step.choices.length >= 3;
+
+    step.choices.forEach((choice) => {
+      const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
+      const isFireUnlocked = Boolean(choice.requiresAllRunes && hasAllRunes());
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className =
+        "dock-btn dock-choice-btn" + (isFireUnlocked ? " is-fire-unlocked" : "");
+      btn.textContent = getDockButtonLabel(choice, isFinale, isLocked);
+
+      if (isLocked) {
+        btn.disabled = true;
+        btn.title = "Read the three ancient carvings in the stones along the road to awaken the hearth.";
+      } else {
+        btn.title = `${choice.direction}: ${choice.mapLabel}`;
+        btn.addEventListener("click", () => handleChoice(choice));
+      }
+
+      dom.dockChoices.appendChild(btn);
+    });
+  }
+
   function renderStep() {
     const step = getStepById(state.currentStepId);
     const isRevisit = state.revisitedStepId === step.id;
 
-    // Evolve soundtrack mood with narrative arc
     if (AUDIO) {
       if (step.id >= 12) AUDIO.setMood("finale");
       else if (step.id >= 7) AUDIO.setMood("mystery");
@@ -270,13 +323,18 @@
 
     updateFatigueUI();
 
-    // Narrative header (no step numbers or gamey chrome)
+    // Scene narrative header
     dom.regionTag.textContent = step.region;
     dom.sceneTitle.textContent = step.title;
     dom.scenePrompt.textContent = isRevisit ? step.revisitPrompt : step.prompt;
     dom.scenePrompt.classList.toggle("is-revisit", isRevisit);
 
-    // Subtle narrative echo
+    // Map advice shown concisely in both views
+    dom.adviceText.textContent = step.mapNote;
+    dom.mapAdviceText.textContent = step.mapNote;
+    dom.mapAdviceInline.className = `map-advice-inline urgency-${step.mapUrgency}`;
+    dom.mapViewAdvice.className = `map-view-advice urgency-${step.mapUrgency}`;
+
     if (state.lastToast) {
       dom.journeyToast.hidden = false;
       dom.journeyToastText.textContent = state.lastToast;
@@ -284,11 +342,10 @@
       dom.journeyToast.hidden = true;
     }
 
-    // Inline Map Advice directly inside the choice section
-    dom.marginNoteText.textContent = step.mapNote;
-    dom.mapMarginNote.className = `map-margin-note urgency-${step.mapUrgency}`;
+    // Bottom Dock travel buttons
+    renderDockChoices(step);
 
-    // Choice cards
+    // Side-by-Side Path Cards — ALL info overlaid INSIDE the image!
     dom.choicesGrid.innerHTML = "";
     dom.choicesGrid.classList.toggle("choices-grid--3", step.choices.length >= 3);
 
@@ -299,23 +356,55 @@
       const card = document.createElement("article");
       card.className =
         "choice-card" +
+        (choice.mapRecommended ? " is-recommended" : "") +
         (isLocked ? " is-locked" : "") +
         (isFireUnlocked ? " is-rune-unlocked" : "");
-
-      const imgWrap = document.createElement("div");
-      imgWrap.className = "choice-image-wrap";
-      imgWrap.setAttribute("role", "button");
-      imgWrap.setAttribute("tabindex", "0");
-      imgWrap.setAttribute("aria-label", `Look closer at ${choice.direction}`);
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("aria-label", `Look closer at ${choice.direction}: ${choice.mapLabel}`);
 
       const img = document.createElement("img");
       img.className = "choice-image";
       img.src = choice.image;
       img.alt = choice.imageAlt;
+      // On narrow portrait screens, keep rune-bearing monolith framed visibly
+      if (choice.rune) {
+        img.style.objectPosition = `${choice.rune.x}% 50%`;
+      }
 
-      const dirPill = document.createElement("span");
-      dirPill.className = "choice-direction-pill";
-      dirPill.textContent = choice.direction;
+      // Top overlay INSIDE image: "West Path: Old Cobble Road" + "✦ Map points this way"
+      const topOverlay = document.createElement("div");
+      topOverlay.className = "choice-overlay-top";
+
+      const heading = document.createElement("h2");
+      heading.className = "choice-inline-heading";
+      heading.innerHTML = `<span class="choice-inline-dir">${choice.direction}:</span> ${choice.mapLabel}`;
+      topOverlay.appendChild(heading);
+
+      const statusPill = document.createElement("span");
+      if (choice.mapRecommended) {
+        statusPill.className = "choice-inline-status is-rec";
+        statusPill.textContent = "✦ Map points this way";
+      } else if (choice.mapWarning) {
+        statusPill.className = "choice-inline-status is-warn";
+        statusPill.textContent = "⚠ Map warns against this";
+      } else {
+        statusPill.className = "choice-inline-status is-neutral";
+        statusPill.textContent = `Map: ${choice.mapSublabel}`;
+      }
+      topOverlay.appendChild(statusPill);
+
+      // Bottom overlay INSIDE image: Lock hint (if Step 12 Hearth locked) + Look Closer
+      const bottomOverlay = document.createElement("div");
+      bottomOverlay.className = "choice-overlay-bottom";
+
+      if (isLocked) {
+        const lockText = document.createElement("p");
+        lockText.className = "choice-lock-caption";
+        lockText.textContent =
+          "The hearth stays cold without the three ancient stone carvings along the road.";
+        bottomOverlay.appendChild(lockText);
+      }
 
       const inspectBtn = document.createElement("button");
       inspectBtn.type = "button";
@@ -327,8 +416,8 @@
         openInspectModal(choice);
       };
 
-      imgWrap.addEventListener("click", openZoom);
-      imgWrap.addEventListener("keydown", (e) => {
+      card.addEventListener("click", openZoom);
+      card.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           openInspectModal(choice);
@@ -336,74 +425,27 @@
       });
       inspectBtn.addEventListener("click", openZoom);
 
-      imgWrap.appendChild(img);
-      imgWrap.appendChild(dirPill);
-      imgWrap.appendChild(inspectBtn);
+      bottomOverlay.appendChild(inspectBtn);
 
+      card.appendChild(img);
+      card.appendChild(topOverlay);
+      card.appendChild(bottomOverlay);
+
+      // Clickable Ward-Rune directly on the card (exact position in desktop landscape; always exact in Look Closer)
       if (choice.rune) {
         const layer = document.createElement("div");
         layer.className = "hotspot-layer";
         layer.appendChild(createRuneHotspot(choice.rune, false));
-        imgWrap.appendChild(layer);
+        card.appendChild(layer);
       }
 
-      const footer = document.createElement("div");
-      footer.className = "choice-card-footer";
-
-      const mapRef = document.createElement("div");
-      mapRef.className = "choice-map-ref";
-
-      const mapRefName = document.createElement("span");
-      mapRefName.className = "choice-map-ref-name";
-      mapRefName.textContent = `Map: “${choice.mapLabel}”`;
-      mapRef.appendChild(mapRefName);
-
-      if (choice.mapRecommended) {
-        const badge = document.createElement("span");
-        badge.className = "choice-silver-badge";
-        badge.textContent = "✦ Recommended";
-        mapRef.appendChild(badge);
-      } else if (choice.mapWarning) {
-        const badge = document.createElement("span");
-        badge.className = "choice-warn-badge";
-        badge.textContent = "⚠ Map Warns";
-        mapRef.appendChild(badge);
-      }
-
-      const chooseBtn = document.createElement("button");
-      chooseBtn.type = "button";
-      chooseBtn.className =
-        "choose-path-btn" + (isFireUnlocked ? " is-fire-unlocked" : "");
-
-      if (isLocked) {
-        chooseBtn.disabled = true;
-        chooseBtn.textContent = "The Hearth Remains Cold";
-      } else {
-        const label = choice.actionLabel || `Take ${choice.direction}`;
-        chooseBtn.innerHTML = `<span>${label}</span><span aria-hidden="true">→</span>`;
-        chooseBtn.addEventListener("click", () => handleChoice(choice));
-      }
-
-      footer.appendChild(mapRef);
-      footer.appendChild(chooseBtn);
-
-      if (isLocked) {
-        const hint = document.createElement("p");
-        hint.className = "lock-hint";
-        hint.textContent =
-          "The ancient words carved into the stones along the road are needed to break the glamour.";
-        footer.appendChild(hint);
-      }
-
-      card.appendChild(imgWrap);
-      card.appendChild(footer);
       dom.choicesGrid.appendChild(card);
     });
 
     renderParchmentMap(step);
   }
 
-  /* -------------------- PURE TOLKIEN MAP SVG OVERLAY -------------------- */
+  /* -------------------- CLICKABLE TOLKIEN MAP SVG OVERLAY -------------------- */
 
   function renderParchmentMap(currentStep) {
     const svg = dom.mapSvg;
@@ -446,9 +488,10 @@
       );
     }
 
-    // 2. Current branching trails & big legible plaques
+    // 2. Current branching trails & CLICKABLE plaques right on the map!
     const origin = currentStep.mapNode;
     currentStep.choices.forEach((choice) => {
+      const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
       const bp = choice.mapBranchPoint;
       const ctrlX = (origin.x + bp.x) / 2 + (bp.x < origin.x ? -18 : bp.x > origin.x ? 18 : 0);
       const ctrlY = (origin.y + bp.y) / 2 + 8;
@@ -489,9 +532,29 @@
         );
       }
 
+      // Clickable group wrapping marker + plaque so players can choose directly on the map!
+      const hitGroup = svgEl("g", {
+        class: "map-choice-hit" + (isLocked ? " is-locked" : ""),
+        role: "button",
+        tabindex: isLocked ? "-1" : "0",
+        "aria-label": isLocked
+          ? `${choice.mapLabel} (locked)`
+          : `Travel ${choice.direction}: ${choice.mapLabel}`
+      });
+
+      if (!isLocked) {
+        hitGroup.addEventListener("click", () => handleChoice(choice));
+        hitGroup.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleChoice(choice);
+          }
+        });
+      }
+
       // Waypoint marker
       if (choice.mapRecommended) {
-        gNodes.appendChild(
+        hitGroup.appendChild(
           svgEl("circle", {
             cx: bp.x,
             cy: bp.y,
@@ -502,7 +565,7 @@
             filter: "url(#silverGlow)"
           })
         );
-        gNodes.appendChild(
+        hitGroup.appendChild(
           svgEl(
             "text",
             {
@@ -517,7 +580,7 @@
           )
         );
       } else if (choice.mapWarning) {
-        gNodes.appendChild(
+        hitGroup.appendChild(
           svgEl("circle", {
             cx: bp.x,
             cy: bp.y,
@@ -527,7 +590,7 @@
             "stroke-width": "2.2"
           })
         );
-        gNodes.appendChild(
+        hitGroup.appendChild(
           svgEl(
             "text",
             {
@@ -542,7 +605,7 @@
           )
         );
       } else {
-        gNodes.appendChild(
+        hitGroup.appendChild(
           svgEl("circle", {
             cx: bp.x,
             cy: bp.y,
@@ -554,11 +617,11 @@
         );
       }
 
-      // Callout plaque (extra bold & unmistakable for Recommended path)
+      // Callout plaque
       const isFinale = currentStep.choices.length === 3;
       const isRec = Boolean(choice.mapRecommended);
       const boxW = isFinale ? 190 : isRec ? 286 : 262;
-      const boxH = isFinale ? 66 : isRec ? 82 : 68;
+      const boxH = isFinale ? 68 : isRec ? 84 : 70;
       let boxX;
       if (isFinale) {
         boxX =
@@ -577,10 +640,10 @@
       const placeBelow = bp.y < 160;
       let boxY = placeBelow ? bp.y + 22 : bp.y - boxH - 18;
       if (isFinale && choice.id === "center") {
-        boxY = bp.y + 92;
+        boxY = bp.y + 94;
       }
 
-      gLabels.appendChild(
+      hitGroup.appendChild(
         svgEl("rect", {
           x: boxX,
           y: boxY,
@@ -601,7 +664,7 @@
       const dirTag = choice.id === "west" ? "W" : choice.id === "east" ? "E" : "C";
 
       if (isRec && !isFinale) {
-        gLabels.appendChild(
+        hitGroup.appendChild(
           svgEl(
             "text",
             {
@@ -617,12 +680,12 @@
             "✦ RECOMMENDED PATH ✦"
           )
         );
-        gLabels.appendChild(
+        hitGroup.appendChild(
           svgEl(
             "text",
             {
               x: boxX + boxW / 2,
-              y: boxY + 46,
+              y: boxY + 47,
               "text-anchor": "middle",
               "font-family": "Cinzel, Georgia, serif",
               "font-size": "19.5",
@@ -632,12 +695,12 @@
             `${dirTag}: ${choice.mapLabel}`
           )
         );
-        gLabels.appendChild(
+        hitGroup.appendChild(
           svgEl(
             "text",
             {
               x: boxX + boxW / 2,
-              y: boxY + 70,
+              y: boxY + 72,
               "text-anchor": "middle",
               "font-family": "Crimson Pro, Georgia, serif",
               "font-size": "20",
@@ -645,16 +708,16 @@
               "font-style": "italic",
               fill: "#184f69"
             },
-            choice.mapSublabel
+            `${choice.mapSublabel} · Click to go`
           )
         );
       } else {
-        gLabels.appendChild(
+        hitGroup.appendChild(
           svgEl(
             "text",
             {
               x: boxX + boxW / 2,
-              y: boxY + 27,
+              y: boxY + 28,
               "text-anchor": "middle",
               "font-family": "Cinzel, Georgia, serif",
               "font-size": isFinale ? "15.5" : "18",
@@ -664,26 +727,32 @@
             `${dirTag}: ${choice.mapLabel}`
           )
         );
-        gLabels.appendChild(
+        hitGroup.appendChild(
           svgEl(
             "text",
             {
               x: boxX + boxW / 2,
-              y: boxY + 53,
+              y: boxY + 55,
               "text-anchor": "middle",
               "font-family": "Crimson Pro, Georgia, serif",
-              "font-size": isFinale ? "16.5" : "18.5",
+              "font-size": isFinale ? "16" : "18",
               "font-weight": "700",
               "font-style": "italic",
               fill: isRec ? "#184f69" : choice.mapWarning ? "#8c261b" : "#4a3420"
             },
-            isRec ? `✦ ${choice.mapSublabel}` : choice.mapSublabel
+            isLocked
+              ? "Hearth Cold"
+              : isRec
+                ? `✦ ${choice.mapSublabel}`
+                : choice.mapSublabel
           )
         );
       }
+
+      gLabels.appendChild(hitGroup);
     });
 
-    // 3. Draw nodes (pure place name for current location—no step numbers!)
+    // 3. Draw nodes (pure place name for current location)
     STEPS.forEach((step) => {
       const { x, y, name } = step.mapNode;
       const isCurrent = step.id === currentStep.id;
@@ -884,6 +953,7 @@
     state.currentStepId = targetId;
     state.revisitedStepId = targetId;
     state.lastToast = "Your legs ache from the detour. Compare the parchment against what your own eyes see.";
+    setView("paths");
     renderStep();
   }
 
@@ -905,21 +975,21 @@
     const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
 
     dom.inspectDirection.textContent = choice.direction;
-    dom.inspectTitle.textContent = `Looking Closer · ${choice.direction}`;
+    dom.inspectTitle.textContent = `${choice.direction}: ${choice.mapLabel}`;
     dom.inspectImage.src = choice.image;
     dom.inspectImage.alt = choice.imageAlt;
 
     const claimPrefix = choice.mapRecommended
-      ? "The map marks this with a silver star:"
+      ? "Map points this way:"
       : choice.mapWarning
-        ? "The map warns against this path:"
-        : "The map labels this:";
+        ? "Map warns against this:"
+        : "Map calls this:";
     dom.inspectMapClaim.textContent = `${claimPrefix} “${choice.mapLabel} — ${choice.mapSublabel}”`;
 
     dom.inspectChooseBtn.disabled = isLocked;
     dom.inspectChooseBtn.textContent = isLocked
       ? "The Hearth Remains Cold"
-      : `${choice.actionLabel || `Take ${choice.direction}`} →`;
+      : `${choice.actionLabel || (choice.id === "west" ? "Go West" : "Go East")} →`;
 
     renderInspectHotspot(choice);
     dom.inspectOverlay.hidden = false;
@@ -943,14 +1013,8 @@
       { label: "Stone Carvings Read", value: `${state.claimedRunes.size} of ${CONFIG.requiredRunesToDefeat}` },
       { label: "Obeyed the Map", value: `${state.mapFollowedCount} time${state.mapFollowedCount === 1 ? "" : "s"}` },
       { label: "Trusted Your Eyes", value: `${state.mapDefiedCount} time${state.mapDefiedCount === 1 ? "" : "s"}` },
-      {
-        label: "Circles Walked",
-        value: state.loopsCount === 0 ? "None" : `${state.loopsCount}`
-      },
-      {
-        label: "Close Inspections",
-        value: `${state.inspectCount} (${Math.round(state.inspectTotalSeconds)}s looking)`
-      }
+      { label: "Circles Walked", value: state.loopsCount === 0 ? "None" : `${state.loopsCount}` },
+      { label: "Close Inspections", value: `${state.inspectCount} (${Math.round(state.inspectTotalSeconds)}s looking)` }
     ];
 
     dom.ledgerGrid.innerHTML = "";
@@ -1028,6 +1092,7 @@
     }
 
     updateTimerUI();
+    setView("paths");
     renderStep();
     startTimer();
   }
@@ -1036,24 +1101,27 @@
     dom.introSeal.textContent = CONFIG.intro.sealText;
     dom.introHeading.textContent = CONFIG.intro.heading;
     dom.introBody.innerHTML = CONFIG.intro.body.map((p) => `<p>${p}</p>`).join("");
-    dom.introSubhint.textContent = CONFIG.intro.subhint;
+    dom.introSubhint.textContent =
+      "Switch between View Map and See Paths at the bottom. Choose your road from either view—and look closely at the stones as well as the silver ink.";
     dom.startBtn.textContent = CONFIG.intro.cta;
 
     updateTimerUI();
+    setView("paths");
     renderStep();
   }
 
-  // Audio toggle
+  // Controls
+  dom.btnViewMap.addEventListener("click", () => setView("map"));
+  dom.btnSeePaths.addEventListener("click", () => setView("paths"));
+
   dom.audioToggleBtn.addEventListener("click", () => {
     if (!AUDIO) return;
     if (!AUDIO.running && state.started) AUDIO.start();
     const isMuted = AUDIO.toggleMute();
     dom.audioToggleBtn.classList.toggle("is-muted", isMuted);
     dom.audioToggleIcon.textContent = isMuted ? "✕" : "♪";
-    dom.audioToggleText.textContent = isMuted ? "Muted" : "Music On";
   });
 
-  // Event Listeners
   dom.startBtn.addEventListener("click", resetGame);
   dom.restartBtn.addEventListener("click", resetGame);
   dom.loopContinueBtn.addEventListener("click", continueAfterLoop);

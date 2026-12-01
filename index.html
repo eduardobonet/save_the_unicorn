@@ -16,95 +16,108 @@
   <!-- Subtle fatigue/exhaustion vignette that deepens when looped back -->
   <div id="fatigue-vignette" class="fatigue-vignette" aria-hidden="true"></div>
 
-  <div class="app-shell">
-    <!-- ==================== MINIMAL TOP TIMER BAR ==================== -->
-    <header class="hud-bar" id="hud-bar">
-      <div class="hud-spacer" aria-hidden="true"></div>
+  <div class="app-shell" id="app-shell" data-view="paths">
+    <!-- ==================== MAIN FULL-VIEWPORT STAGE (EITHER PATHS OR MAP) ==================== -->
+    <main class="stage-viewport" id="game-stage">
+      <!-- PATHS VIEW: Narrative + Side-by-Side Full-Bleed Path Images -->
+      <section class="paths-view" id="paths-view" aria-label="Paths before you">
+        <div class="scene-top-strip">
+          <div class="scene-header">
+            <div class="scene-title-row">
+              <span class="region-tag" id="region-tag">The Old Forest</span>
+              <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
+            </div>
+            <p class="scene-prompt" id="scene-prompt"></p>
+          </div>
 
-      <!-- Center Countdown Timer (Framed as Dragon Threat) -->
-      <div class="hud-timer-wrap" id="timer-wrap" role="timer" aria-live="off">
-        <div class="timer-label-row">
-          <span class="timer-flame-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-              <path d="M12 2C9.5 6 7 8.4 7 12.2C7 15.8 9.3 18.8 12 20C14.7 18.8 17 15.8 17 12.2C17 9.9 15.8 7.7 14.4 6.2C14.2 8 13.2 9.1 12.4 9.5C13.3 7.3 13 4.4 12 2Z" />
-            </svg>
-          </span>
-          <span class="timer-label" id="timer-label">Before the Dragon Strikes</span>
-        </div>
-        <div class="timer-display-row">
-          <span class="timer-value" id="timer-value">10:00</span>
-          <div class="timer-bar-track">
-            <div class="timer-bar-fill" id="timer-bar-fill"></div>
+          <!-- Inline Map Whisper inside Path View -->
+          <div class="map-advice-inline" id="map-advice-inline">
+            <span class="advice-seal" aria-hidden="true">✦</span>
+            <p class="advice-text" id="advice-text"></p>
           </div>
         </div>
-      </div>
 
-      <!-- Quiet Soundtrack Toggle -->
-      <div class="hud-audio-wrap">
-        <button
-          type="button"
-          class="audio-toggle-btn"
-          id="audio-toggle-btn"
-          aria-label="Mute or unmute soundtrack"
-          title="Toggle soundtrack"
-        >
-          <span id="audio-toggle-icon" aria-hidden="true">♪</span>
-          <span id="audio-toggle-text">Music On</span>
-        </button>
-      </div>
-    </header>
+        <!-- Subtle echo from last choice -->
+        <div class="journey-toast" id="journey-toast" hidden>
+          <span class="toast-ornament" aria-hidden="true">✦</span>
+          <span id="journey-toast-text"></span>
+        </div>
 
-    <!-- ==================== MAIN SPLIT GAMEPLAY VIEW ==================== -->
-    <main class="game-stage" id="game-stage">
-      <!-- LEFT PANEL: The Unicorn's Tolkien Parchment Map -->
-      <aside class="map-panel" aria-label="The Unicorn's Map">
-        <div class="map-frame">
+        <!-- Side-by-Side Illustrated Path Cards (All info overlaid inside the image) -->
+        <div class="choices-grid" id="choices-grid"></div>
+      </section>
+
+      <!-- MAP VIEW: Full-Viewport Tolkien Parchment Map (Clickable Paths!) -->
+      <section class="map-view" id="map-view" aria-label="The Unicorn's Map">
+        <div class="map-view-advice" id="map-view-advice">
+          <span class="advice-seal" aria-hidden="true">✦</span>
+          <p class="advice-text" id="map-advice-text"></p>
+        </div>
+
+        <div class="map-stage-wrap">
           <div class="map-canvas-wrap">
             <img
               src="assets/images/map_parchment.jpg"
               alt="Antique Tolkien-style fantasy parchment map of the realm"
               class="map-bg-image"
             />
-            <!-- Dynamic Cartography SVG Overlay -->
             <svg
               id="map-svg"
               class="map-svg"
               viewBox="0 0 600 800"
               preserveAspectRatio="xMidYMid meet"
               role="img"
-              aria-label="Current route and branching paths on the parchment map"
+              aria-label="Interactive Tolkien parchment map — click a marked path to travel"
             ></svg>
           </div>
         </div>
-      </aside>
-
-      <!-- RIGHT PANEL: What Your Eyes See + Inline Map Advice + Choices -->
-      <section class="world-panel" aria-label="Paths before you">
-        <div class="scene-header">
-          <span class="region-tag" id="region-tag">The Old Forest</span>
-          <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
-          <p class="scene-prompt" id="scene-prompt"></p>
-        </div>
-
-        <!-- Subtle narrative echo from last choice -->
-        <div class="journey-toast" id="journey-toast" hidden>
-          <span class="toast-ornament" aria-hidden="true">✦</span>
-          <span id="journey-toast-text"></span>
-        </div>
-
-        <!-- The Map Advises — Moved directly into the choice area -->
-        <div class="map-margin-note" id="map-margin-note">
-          <div class="margin-note-seal" aria-hidden="true">✦</div>
-          <div class="margin-note-content">
-            <span class="margin-note-kicker">The Map Advises</span>
-            <p class="margin-note-text" id="margin-note-text"></p>
-          </div>
-        </div>
-
-        <!-- Path Choice Cards (2 cards Steps 1–11; 3 cards on Step 12) -->
-        <div class="choices-grid" id="choices-grid"></div>
       </section>
     </main>
+
+    <!-- ==================== SINGLE-LINE BOTTOM CONTROL BAR ==================== -->
+    <footer class="control-dock" id="control-dock">
+      <!-- Dynamic Path Travel Buttons (Go West / Go East — or 3 Finale Choices on Step 12) -->
+      <div class="dock-group dock-choices" id="dock-choices"></div>
+
+      <span class="dock-sep" aria-hidden="true"></span>
+
+      <!-- View Switcher: View Map / See Paths -->
+      <div class="dock-group dock-views" role="group" aria-label="Switch view">
+        <button type="button" class="dock-btn dock-view-btn" id="btn-view-map" aria-pressed="false">
+          <span class="dock-icon" aria-hidden="true">✦</span>
+          <span>View Map</span>
+        </button>
+        <button type="button" class="dock-btn dock-view-btn is-active" id="btn-see-paths" aria-pressed="true">
+          <span class="dock-icon" aria-hidden="true">◈</span>
+          <span>See Paths</span>
+        </button>
+      </div>
+
+      <span class="dock-sep" aria-hidden="true"></span>
+
+      <!-- Compact Timer (No progress bar) + Sound Control -->
+      <div class="dock-group dock-meta">
+        <div class="dock-timer" id="timer-wrap" role="timer" aria-live="off" title="Before the Dragon Strikes">
+          <span class="timer-flame-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+              <path d="M12 2C9.5 6 7 8.4 7 12.2C7 15.8 9.3 18.8 12 20C14.7 18.8 17 15.8 17 12.2C17 9.9 15.8 7.7 14.4 6.2C14.2 8 13.2 9.1 12.4 9.5C13.3 7.3 13 4.4 12 2Z" />
+            </svg>
+          </span>
+          <span class="timer-label-inline" id="timer-label">Dragon</span>
+          <span class="timer-value" id="timer-value">10:00</span>
+        </div>
+
+        <button
+          type="button"
+          class="dock-btn dock-audio-btn"
+          id="audio-toggle-btn"
+          aria-label="Mute or unmute soundtrack"
+          title="Toggle soundtrack"
+        >
+          <span id="audio-toggle-icon" aria-hidden="true">♪</span>
+        </button>
+      </div>
+    </footer>
   </div>
 
   <!-- ==================== INTRO OVERLAY ==================== -->
@@ -152,7 +165,7 @@
         <p class="inspect-map-claim" id="inspect-map-claim"></p>
         <div class="inspect-actions">
           <button type="button" class="btn-secondary" id="inspect-close-btn">Step Back</button>
-          <button type="button" class="btn-primary" id="inspect-choose-btn">Take This Path →</button>
+          <button type="button" class="btn-primary" id="inspect-choose-btn">Go West →</button>
         </div>
       </div>
     </div>
@@ -162,7 +175,7 @@
   <div class="overlay" id="rune-overlay" role="dialog" aria-modal="true" aria-labelledby="rune-modal-title" hidden>
     <div class="rune-modal">
       <div class="rune-sigil-emblem" id="rune-modal-numeral" aria-hidden="true"><span>I</span></div>
-      <p class="rune-kicker" id="rune-modal-kicker">Ancient Stone Inscription</p>
+      <p class="rune-kicker" id="rune-modal-kicker">Carved into Ancient Stone</p>
       <h2 class="rune-title" id="rune-modal-title">The Warden's Eye</h2>
       <p class="rune-inscription" id="rune-modal-inscription"></p>
       <button type="button" class="btn-primary" id="rune-continue-btn">Remember This Truth</button>
@@ -175,7 +188,7 @@
       <p class="loop-kicker">Led Astray</p>
       <h2 class="loop-headline" id="loop-headline">A Bridge to Nowhere</h2>
       <p class="loop-message" id="loop-message"></p>
-      <div class="loop-penalty-tag" id="loop-penalty-tag">Weary · Returned to High Watch</div>
+      <div class="loop-penalty-tag" id="loop-penalty-tag">Returned to High Watch</div>
       <button type="button" class="btn-primary" id="loop-continue-btn">Catch Your Breath &amp; Continue</button>
     </div>
   </div>
