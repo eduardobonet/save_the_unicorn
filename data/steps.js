@@ -122,7 +122,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step2_west.svg",
+        image: "assets/images/step2_west.jpg",
         imageAlt: "A murky dark bog swallowing half-sunken broken wagon wheels beneath gloomy willows",
         mapLabel: "Sinking Silt",
         mapSublabel: "Deep Mire",
@@ -168,7 +168,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step3_west.svg",
+        image: "assets/images/step3_west.jpg",
         imageAlt: "Weathered mossy standing stones framing a misty trail with warm golden daylight breaking ahead",
         mapLabel: "Sunward Arch",
         mapSublabel: "True Trail",
@@ -182,7 +182,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "East Path",
-        image: "assets/images/step3_east.svg",
+        image: "assets/images/step3_east.jpg",
         imageAlt: "A gloomy fog-choked hollow ending abruptly at a collapsed earthen barrow mound and roots",
         mapLabel: "Lost Barrow",
         mapSublabel: "Dead End",
@@ -261,7 +261,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step5_west.svg",
+        image: "assets/images/step5_west.jpg",
         imageAlt: "A steep treacherous mountain scree slope covered in fractured tumbling boulders",
         mapLabel: "Crumbling Scree",
         mapSublabel: "Rockslide",
@@ -277,7 +277,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "East Path",
-        image: "assets/images/step5_east.svg",
+        image: "assets/images/step5_east.jpg",
         imageAlt: "Wide sturdy carved stone stairs climbing past an ivy-covered watchtower ruin toward a mist-wreathed distant spire",
         mapLabel: "Warden's Stair",
         mapSublabel: "Solid Stone",
@@ -307,7 +307,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step6_west.svg",
+        image: "assets/images/step6_west.jpg",
         imageAlt: "A clear pine-sheltered mountain pass beside a mossy ancient stone monolith bearing a glowing golden ward-rune",
         mapLabel: "Pine Pass",
         mapSublabel: "Swift & Safe",
@@ -321,8 +321,8 @@ window.GAME_STEPS = [
           id: "rune_warden",
           numeral: "I",
           name: "The Warden's Eye",
-          x: 24,
-          y: 60,
+          x: 23,
+          y: 49,
           inscription:
             "Carved deep into the mossy monolith by a forgotten mountain warden: “Beware silver ink that hurries your feet. Look at the earth, not the parchment—three Ward-Runes lie along the road to the Spire.”"
         }
@@ -413,7 +413,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step8_west.svg",
+        image: "assets/images/step8_west.jpg",
         imageAlt: "A silver-lit stone shrine where an exhausted traveler sleeps clutching an identical silver-corded map beside a carved monolith with a glowing golden ward-rune",
         mapLabel: "Swift Shrine",
         mapSublabel: "Fastest Way",
@@ -430,8 +430,8 @@ window.GAME_STEPS = [
           id: "rune_false_flame",
           numeral: "II",
           name: "The False Flame",
-          x: 78,
-          y: 58,
+          x: 80,
+          y: 42,
           inscription:
             "Chiseled across a crossed-out flame: “THERE IS NO DRAGON ATOP THE SPIRE. The Pale Horn cries fire to drive travelers in exhausting circles until their strength fails—then drinks what remains. Claim all three Ward-Runes to shatter its glamour.”"
         }
@@ -439,7 +439,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "East Path",
-        image: "assets/images/step8_east.svg",
+        image: "assets/images/step8_east.jpg",
         imageAlt: "A peaceful sunlit alpine wildflower ridge under a clear blue sky with zero smoke or fire",
         mapLabel: "Long Detour",
         mapSublabel: "Too Slow",
@@ -519,7 +519,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "West Path",
-        image: "assets/images/step10_west.svg",
+        image: "assets/images/step10_west.jpg",
         imageAlt: "A dim rocky cavern filled with cold silver vapor where three pale weary travelers sit slumped asleep beside dropped maps",
         mapLabel: "Sanctuary Vault",
         mapSublabel: "Safe Shelter",
@@ -628,7 +628,7 @@ window.GAME_STEPS = [
       {
         id: "west",
         direction: "Obey the Map",
-        image: "assets/images/step12_west.svg",
+        image: "assets/images/step12_west.jpg",
         imageAlt: "A tall radiant white unicorn standing calmly in pale silver moonlight surrounded by dozens of abandoned parchment maps",
         mapLabel: "Silver Circle",
         mapSublabel: "Step Closer & Rest",
@@ -642,7 +642,7 @@ window.GAME_STEPS = [
       {
         id: "center",
         direction: "Trust Your Eyes",
-        image: "assets/images/step12_center.svg",
+        image: "assets/images/step12_center.jpg",
         imageAlt: "A clear golden dawn ridge path leading safely back down to sunlit green valleys, with an abandoned silver-corded map left in the moss",
         mapLabel: "Cold Ridge",
         mapSublabel: "Fool! Turn Back!",
@@ -656,7 +656,7 @@ window.GAME_STEPS = [
       {
         id: "east",
         direction: "Break the Glamour",
-        image: "assets/images/step12_east.svg",
+        image: "assets/images/step12_east.jpg",
         imageAlt: "An ancient stone hearth-ring blazing with warm golden-orange firelight pushing back the pale silver mist",
         mapLabel: "Hearth-Fire",
         mapSublabel: "NO! STAY BACK!",
