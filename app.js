@@ -136,7 +136,7 @@
     const pct = Math.max(0, Math.min(100, (state.remainingSeconds / CONFIG.totalSeconds) * 100));
     dom.timerBarFill.style.width = `${pct}%`;
 
-    const isUrgent = state.remainingSeconds <= 40;
+    const isUrgent = state.remainingSeconds <= 90;
     dom.timerWrap.classList.toggle("is-urgent", isUrgent);
     dom.timerWrap.classList.toggle("truth-revealed", state.truthRevealed);
     dom.timerLabel.textContent = state.truthRevealed

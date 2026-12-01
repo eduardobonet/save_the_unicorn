@@ -9,7 +9,7 @@
 window.GAME_CONFIG = {
   title: "The Silver Atlas",
   subtitle: "Save the Unicorn of the Ash-Spire",
-  totalSeconds: 210, // 03:30 for the full 12-step journey
+  totalSeconds: 600, // 10:00 — illusion of pressure without preventing full exploration
   wrongChoiceTimePenalty: 15, // Seconds lost to exhaustion on each loop-back
   requiredRunesToDefeat: 3,
   goalNode: {
