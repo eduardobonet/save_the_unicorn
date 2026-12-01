@@ -10,9 +10,7 @@ A browser-based fantasy narrative game—no server required.
 
 ## Gameplay Preview
 
-[![The Silver Atlas — First 3 Steps Gameplay](assets/gameplay_preview.gif)](gameplay_recording.mp4)
-
-*Watch the full 1440×900 HD recording: **[gameplay_recording.mp4](https://github.com/eduardobonet/save_the_unicorn/raw/main/gameplay_recording.mp4)***
+![The Silver Atlas — First 3 Steps Gameplay](assets/gameplay_preview.gif)
 
 ---
 
