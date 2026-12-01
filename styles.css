@@ -403,7 +403,7 @@ body {
 .game-stage {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.44fr) minmax(330px, 0.88fr);
+  grid-template-columns: minmax(0, 1.32fr) minmax(380px, 1fr);
   gap: 18px;
   align-items: stretch;
 }
@@ -454,7 +454,7 @@ body {
 .scene-title {
   margin: 2px 0 0;
   font-family: var(--font-display);
-  font-size: 1.58rem;
+  font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: #f8ecd5;
@@ -462,8 +462,8 @@ body {
 }
 
 .scene-prompt {
-  margin: 2px 0 0;
-  font-size: 1.04rem;
+  margin: 4px 0 0;
+  font-size: 1.18rem;
   color: var(--text-soft);
   max-width: 72ch;
 }
@@ -705,58 +705,61 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.98rem;
-  color: var(--text-dim);
+  font-size: 1.12rem;
+  color: var(--text-soft);
   flex-wrap: wrap;
 }
 
 .choice-map-ref-name {
   font-style: italic;
-  font-weight: 500;
-  color: var(--text-main);
+  font-weight: 600;
+  color: #fff6e4;
 }
 
 .choice-silver-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-family: var(--font-display);
-  font-size: 0.64rem;
-  letter-spacing: 0.07em;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 2px 7px;
+  padding: 4px 12px;
   border-radius: 99px;
-  color: var(--silver);
-  background: rgba(159, 212, 232, 0.12);
-  border: 1px solid rgba(159, 212, 232, 0.34);
+  color: #e6f8ff;
+  background: linear-gradient(180deg, rgba(114, 183, 212, 0.34), rgba(50, 109, 136, 0.36));
+  border: 1.5px solid rgba(159, 212, 232, 0.78);
+  box-shadow: 0 0 14px rgba(159, 212, 232, 0.34);
   white-space: nowrap;
 }
 
 .choice-warn-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-family: var(--font-display);
-  font-size: 0.64rem;
-  letter-spacing: 0.07em;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 2px 7px;
+  padding: 4px 11px;
   border-radius: 99px;
-  color: #ee9e91;
-  background: rgba(201, 72, 54, 0.14);
-  border: 1px solid rgba(201, 72, 54, 0.36);
+  color: #ffc2b8;
+  background: rgba(201, 72, 54, 0.24);
+  border: 1.5px solid rgba(201, 72, 54, 0.58);
   white-space: nowrap;
 }
 
 .choose-path-btn {
   width: 100%;
-  padding: 10px 12px;
+  padding: 11px 14px;
   border-radius: var(--radius-sm);
   border: 1px solid rgba(210, 164, 82, 0.5);
   background: linear-gradient(180deg, rgba(210, 164, 82, 0.22), rgba(158, 114, 46, 0.2));
   color: #fbf2df;
   font-family: var(--font-display);
-  font-size: 0.82rem;
+  font-size: 0.94rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -839,19 +842,20 @@ body {
 
 .map-header-title {
   font-family: var(--font-display);
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: 1.02rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--gold-bright);
 }
 
 .map-legend {
-  font-size: 0.8rem;
-  color: var(--silver);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #d6f3ff;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .legend-star {
@@ -860,7 +864,7 @@ body {
 
 .map-canvas-wrap {
   position: relative;
-  width: min(100%, 448px);
+  width: min(100%, 510px);
   aspect-ratio: 896 / 1200;
   margin: 0 auto;
   border-radius: var(--radius-md);
@@ -910,18 +914,37 @@ body {
 
 .margin-note-seal {
   color: var(--silver-ink);
-  font-size: 1.35rem;
-  line-height: 1.25;
+  font-size: 1.55rem;
+  line-height: 1.2;
   flex-shrink: 0;
+}
+
+.margin-note-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.margin-note-kicker {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--silver-ink);
+}
+
+.map-margin-note.urgency-frantic .margin-note-kicker {
+  color: #9e2f20;
 }
 
 .margin-note-text {
   margin: 0;
-  font-size: 1.22rem;
+  font-size: 1.38rem;
   font-weight: 600;
   font-style: italic;
-  line-height: 1.4;
-  color: #1d1209;
+  line-height: 1.36;
+  color: #160d06;
 }
 
 /* ==================== BUTTONS ==================== */
