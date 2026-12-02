@@ -12,7 +12,7 @@
     started: false,
     finished: false,
     pausedForModal: false,
-    activeView: "paths", // "paths" | "map"
+    activeView: "map", // "map" (default main view) | "paths"
     currentStepId: 1,
     visitedSteps: new Set(),
     completedSteps: new Set(),
@@ -113,6 +113,10 @@
     return state.claimedRunes.size >= CONFIG.requiredRunesToDefeat;
   }
 
+  function getVisibleChoices(step) {
+    return step.choices.filter((choice) => !choice.requiresAllRunes || hasAllRunes());
+  }
+
   function formatTime(totalSec) {
     const clamped = Math.max(0, Math.ceil(totalSec));
     const mins = Math.floor(clamped / 60);
@@ -131,11 +135,11 @@
     return el;
   }
 
-  function getDockButtonLabel(choice, isFinale, isLocked) {
+  function getDockButtonLabel(choice, isFinale) {
     if (isFinale) {
       if (choice.id === "west") return "Silver Light";
       if (choice.id === "center") return "Walk Away";
-      return isLocked ? "Hearth Cold" : "Burn Atlas";
+      return "Burn Atlas";
     }
     if (choice.id === "west") return "← Go West";
     if (choice.id === "east") return "Go East →";
@@ -282,25 +286,19 @@
 
   function renderDockChoices(step) {
     dom.dockChoices.innerHTML = "";
-    const isFinale = step.choices.length >= 3;
+    const visibleChoices = getVisibleChoices(step);
+    const isFinale = step.archetype === "finale";
 
-    step.choices.forEach((choice) => {
-      const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
+    visibleChoices.forEach((choice) => {
       const isFireUnlocked = Boolean(choice.requiresAllRunes && hasAllRunes());
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className =
         "dock-btn dock-choice-btn" + (isFireUnlocked ? " is-fire-unlocked" : "");
-      btn.textContent = getDockButtonLabel(choice, isFinale, isLocked);
-
-      if (isLocked) {
-        btn.disabled = true;
-        btn.title = "Read the three ancient carvings in the stones along the road to awaken the hearth.";
-      } else {
-        btn.title = `${choice.direction}: ${choice.mapLabel}`;
-        btn.addEventListener("click", () => handleChoice(choice));
-      }
+      btn.textContent = getDockButtonLabel(choice, isFinale);
+      btn.title = `${choice.direction}: ${choice.mapLabel}`;
+      btn.addEventListener("click", () => handleChoice(choice));
 
       dom.dockChoices.appendChild(btn);
     });
@@ -346,18 +344,17 @@
     renderDockChoices(step);
 
     // Side-by-Side Path Cards — ALL info overlaid INSIDE the image!
+    const visibleChoices = getVisibleChoices(step);
     dom.choicesGrid.innerHTML = "";
-    dom.choicesGrid.classList.toggle("choices-grid--3", step.choices.length >= 3);
+    dom.choicesGrid.classList.toggle("choices-grid--3", visibleChoices.length >= 3);
 
-    step.choices.forEach((choice) => {
-      const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
+    visibleChoices.forEach((choice) => {
       const isFireUnlocked = Boolean(choice.requiresAllRunes && hasAllRunes());
 
       const card = document.createElement("article");
       card.className =
         "choice-card" +
         (choice.mapRecommended ? " is-recommended" : "") +
-        (isLocked ? " is-locked" : "") +
         (isFireUnlocked ? " is-rune-unlocked" : "");
       card.setAttribute("role", "button");
       card.setAttribute("tabindex", "0");
@@ -394,17 +391,9 @@
       }
       topOverlay.appendChild(statusPill);
 
-      // Bottom overlay INSIDE image: Lock hint (if Step 12 Hearth locked) + Look Closer
+      // Bottom overlay INSIDE image: Look Closer
       const bottomOverlay = document.createElement("div");
       bottomOverlay.className = "choice-overlay-bottom";
-
-      if (isLocked) {
-        const lockText = document.createElement("p");
-        lockText.className = "choice-lock-caption";
-        lockText.textContent =
-          "The hearth stays cold without the three ancient stone carvings along the road.";
-        bottomOverlay.appendChild(lockText);
-      }
 
       const inspectBtn = document.createElement("button");
       inspectBtn.type = "button";
@@ -490,8 +479,11 @@
 
     // 2. Current branching trails & CLICKABLE plaques right on the map!
     const origin = currentStep.mapNode;
-    currentStep.choices.forEach((choice) => {
-      const isLocked = Boolean(choice.requiresAllRunes && !hasAllRunes());
+    const visibleChoices = getVisibleChoices(currentStep);
+    const isThreeWayFinale = visibleChoices.length >= 3;
+    const isTwoWayFinale = currentStep.archetype === "finale" && visibleChoices.length === 2;
+
+    visibleChoices.forEach((choice) => {
       const bp = choice.mapBranchPoint;
       const ctrlX = (origin.x + bp.x) / 2 + (bp.x < origin.x ? -18 : bp.x > origin.x ? 18 : 0);
       const ctrlY = (origin.y + bp.y) / 2 + 8;
@@ -534,23 +526,19 @@
 
       // Clickable group wrapping marker + plaque so players can choose directly on the map!
       const hitGroup = svgEl("g", {
-        class: "map-choice-hit" + (isLocked ? " is-locked" : ""),
+        class: "map-choice-hit",
         role: "button",
-        tabindex: isLocked ? "-1" : "0",
-        "aria-label": isLocked
-          ? `${choice.mapLabel} (locked)`
-          : `Travel ${choice.direction}: ${choice.mapLabel}`
+        tabindex: "0",
+        "aria-label": `Travel ${choice.direction}: ${choice.mapLabel}`
       });
 
-      if (!isLocked) {
-        hitGroup.addEventListener("click", () => handleChoice(choice));
-        hitGroup.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            handleChoice(choice);
-          }
-        });
-      }
+      hitGroup.addEventListener("click", () => handleChoice(choice));
+      hitGroup.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleChoice(choice);
+        }
+      });
 
       // Waypoint marker
       if (choice.mapRecommended) {
@@ -618,18 +606,20 @@
       }
 
       // Callout plaque
-      const isFinale = currentStep.choices.length === 3;
+      const isFinale = isThreeWayFinale;
       const isRec = Boolean(choice.mapRecommended);
-      const boxW = isFinale ? 190 : isRec ? 286 : 262;
-      const boxH = isFinale ? 68 : isRec ? 84 : 70;
+      const boxW = isThreeWayFinale ? 190 : isRec ? 286 : 262;
+      const boxH = isThreeWayFinale ? 68 : isRec ? 84 : 70;
       let boxX;
-      if (isFinale) {
+      if (isThreeWayFinale) {
         boxX =
           choice.id === "west"
             ? 8
             : choice.id === "east"
               ? 600 - boxW - 8
               : (600 - boxW) / 2;
+      } else if (isTwoWayFinale) {
+        boxX = choice.id === "west" ? 12 : 600 - boxW - 12;
       } else {
         boxX =
           choice.id === "west"
@@ -639,8 +629,10 @@
 
       const placeBelow = bp.y < 160;
       let boxY = placeBelow ? bp.y + 22 : bp.y - boxH - 18;
-      if (isFinale && choice.id === "center") {
-        boxY = bp.y + 94;
+      if (isThreeWayFinale && choice.id === "center") {
+        boxY = bp.y + 106;
+      } else if (isTwoWayFinale) {
+        boxY = 172;
       }
 
       hitGroup.appendChild(
@@ -740,11 +732,7 @@
               "font-style": "italic",
               fill: isRec ? "#184f69" : choice.mapWarning ? "#8c261b" : "#4a3420"
             },
-            isLocked
-              ? "Hearth Cold"
-              : isRec
-                ? `✦ ${choice.mapSublabel}`
-                : choice.mapSublabel
+            isRec ? `✦ ${choice.mapSublabel}` : choice.mapSublabel
           )
         );
       }
@@ -932,6 +920,7 @@
       state.currentStepId = choice.nextStepId;
       state.revisitedStepId = null;
       state.lastToast = choice.advanceToast || "";
+      setView("map");
       renderStep();
       return;
     }
@@ -953,7 +942,7 @@
     state.currentStepId = targetId;
     state.revisitedStepId = targetId;
     state.lastToast = "Your legs ache from the detour. Compare the parchment against what your own eyes see.";
-    setView("paths");
+    setView("map");
     renderStep();
   }
 
@@ -1092,7 +1081,7 @@
     }
 
     updateTimerUI();
-    setView("paths");
+    setView("map");
     renderStep();
     startTimer();
   }
@@ -1102,11 +1091,11 @@
     dom.introHeading.textContent = CONFIG.intro.heading;
     dom.introBody.innerHTML = CONFIG.intro.body.map((p) => `<p>${p}</p>`).join("");
     dom.introSubhint.textContent =
-      "Switch between View Map and See Paths at the bottom. Choose your road from either view—and look closely at the stones as well as the silver ink.";
+      "Your map is open before you. Click See Paths whenever you wish to look up at the road ahead—and watch the stones as well as the silver ink.";
     dom.startBtn.textContent = CONFIG.intro.cta;
 
     updateTimerUI();
-    setView("paths");
+    setView("map");
     renderStep();
   }
 

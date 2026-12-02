@@ -16,7 +16,7 @@
   <!-- Subtle fatigue/exhaustion vignette that deepens when looped back -->
   <div id="fatigue-vignette" class="fatigue-vignette" aria-hidden="true"></div>
 
-  <div class="app-shell" id="app-shell" data-view="paths">
+  <div class="app-shell" id="app-shell" data-view="map">
     <!-- ==================== MAIN FULL-VIEWPORT STAGE (EITHER PATHS OR MAP) ==================== -->
     <main class="stage-viewport" id="game-stage">
       <!-- PATHS VIEW: Narrative + Side-by-Side Full-Bleed Path Images -->
@@ -83,11 +83,11 @@
 
       <!-- View Switcher: View Map / See Paths -->
       <div class="dock-group dock-views" role="group" aria-label="Switch view">
-        <button type="button" class="dock-btn dock-view-btn" id="btn-view-map" aria-pressed="false">
+        <button type="button" class="dock-btn dock-view-btn is-active" id="btn-view-map" aria-pressed="true">
           <span class="dock-icon" aria-hidden="true">✦</span>
           <span>View Map</span>
         </button>
-        <button type="button" class="dock-btn dock-view-btn is-active" id="btn-see-paths" aria-pressed="true">
+        <button type="button" class="dock-btn dock-view-btn" id="btn-see-paths" aria-pressed="false">
           <span class="dock-icon" aria-hidden="true">◈</span>
           <span>See Paths</span>
         </button>
