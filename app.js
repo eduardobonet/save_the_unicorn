@@ -23,6 +23,7 @@
 
     claimedRunes: new Map(),
     truthRevealed: false,
+    sawPathsCount: 0,
 
     mapFollowedCount: 0,
     mapDefiedCount: 0,
@@ -51,13 +52,9 @@
     journeyToastText: document.getElementById("journey-toast-text"),
     choicesGrid: document.getElementById("choices-grid"),
 
-    mapViewAdvice: document.getElementById("map-view-advice"),
-    mapAdviceText: document.getElementById("map-advice-text"),
     mapSvg: document.getElementById("map-svg"),
 
-    dockChoices: document.getElementById("dock-choices"),
-    btnViewMap: document.getElementById("btn-view-map"),
-    btnSeePaths: document.getElementById("btn-see-paths"),
+    dockMain: document.getElementById("dock-main"),
     timerWrap: document.getElementById("timer-wrap"),
     timerLabel: document.getElementById("timer-label"),
     timerValue: document.getElementById("timer-value"),
@@ -113,8 +110,16 @@
     return state.claimedRunes.size >= CONFIG.requiredRunesToDefeat;
   }
 
+  function canWalkAway() {
+    return state.loopsCount <= 2 && state.sawPathsCount >= 1;
+  }
+
   function getVisibleChoices(step) {
-    return step.choices.filter((choice) => !choice.requiresAllRunes || hasAllRunes());
+    return step.choices.filter((choice) => {
+      if (choice.requiresAllRunes) return hasAllRunes();
+      if (step.archetype === "finale" && choice.id === "center") return canWalkAway();
+      return true;
+    });
   }
 
   function formatTime(totalSec) {
@@ -148,16 +153,23 @@
 
   /* -------------------- VIEW SWITCHING (EITHER MAP OR PATHS) -------------------- */
 
-  function setView(view) {
-    const next = view === "map" ? "map" : "paths";
+  function setView(view, userInitiated = false) {
+    const next = view === "paths" ? "paths" : "map";
+    if (userInitiated && next === "paths") {
+      state.sawPathsCount += 1;
+    }
     state.activeView = next;
     dom.appShell.setAttribute("data-view", next);
+    renderDockControls(getStepById(state.currentStepId));
+  }
 
-    const isMap = next === "map";
-    dom.btnViewMap.classList.toggle("is-active", isMap);
-    dom.btnViewMap.setAttribute("aria-pressed", String(isMap));
-    dom.btnSeePaths.classList.toggle("is-active", !isMap);
-    dom.btnSeePaths.setAttribute("aria-pressed", String(!isMap));
+  function toggleView() {
+    const next = state.activeView === "map" ? "paths" : "map";
+    setView(next, true);
+    // If clicking "Look at the Paths" on Step 12 just unlocked Walk Away, refresh cards & map!
+    if (state.currentStepId === 12) {
+      renderStep();
+    }
   }
 
   /* -------------------- TIMER -------------------- */
@@ -284,24 +296,52 @@
     dom.fatigueVignette.className = "fatigue-vignette" + (level > 0 ? ` level-${level}` : "");
   }
 
-  function renderDockChoices(step) {
-    dom.dockChoices.innerHTML = "";
+  function createDockChoiceBtn(choice, isFinale) {
+    const isFireUnlocked = Boolean(choice.requiresAllRunes && hasAllRunes());
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className =
+      "dock-btn dock-choice-btn" + (isFireUnlocked ? " is-fire-unlocked" : "");
+    btn.textContent = getDockButtonLabel(choice, isFinale);
+    btn.title = `${choice.direction}: ${choice.mapLabel}`;
+    btn.addEventListener("click", () => handleChoice(choice));
+    return btn;
+  }
+
+  function createViewToggleBtn() {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-toggle-view";
+    btn.className = "dock-btn dock-toggle-btn";
+    const isMap = state.activeView === "map";
+    btn.innerHTML = isMap
+      ? `<span class="dock-icon" aria-hidden="true">◈</span><span>Look at the Paths</span>`
+      : `<span class="dock-icon" aria-hidden="true">✦</span><span>Back to Map</span>`;
+    btn.addEventListener("click", toggleView);
+    return btn;
+  }
+
+  function renderDockControls(step) {
+    dom.dockMain.innerHTML = "";
     const visibleChoices = getVisibleChoices(step);
     const isFinale = step.archetype === "finale";
+    const toggleBtn = createViewToggleBtn();
 
-    visibleChoices.forEach((choice) => {
-      const isFireUnlocked = Boolean(choice.requiresAllRunes && hasAllRunes());
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className =
-        "dock-btn dock-choice-btn" + (isFireUnlocked ? " is-fire-unlocked" : "");
-      btn.textContent = getDockButtonLabel(choice, isFinale);
-      btn.title = `${choice.direction}: ${choice.mapLabel}`;
-      btn.addEventListener("click", () => handleChoice(choice));
-
-      dom.dockChoices.appendChild(btn);
-    });
+    if (visibleChoices.length === 2) {
+      // Symmetrical: Go West | Look at the Paths (↔ Back to Map) | Go East
+      dom.dockMain.appendChild(createDockChoiceBtn(visibleChoices[0], isFinale));
+      dom.dockMain.appendChild(toggleBtn);
+      dom.dockMain.appendChild(createDockChoiceBtn(visibleChoices[1], isFinale));
+    } else if (visibleChoices.length === 1) {
+      dom.dockMain.appendChild(createDockChoiceBtn(visibleChoices[0], isFinale));
+      dom.dockMain.appendChild(toggleBtn);
+    } else {
+      // 3-choice unlocked finale: Choice 1 | Choice 2 | Toggle | Choice 3
+      dom.dockMain.appendChild(createDockChoiceBtn(visibleChoices[0], isFinale));
+      dom.dockMain.appendChild(createDockChoiceBtn(visibleChoices[1], isFinale));
+      dom.dockMain.appendChild(toggleBtn);
+      dom.dockMain.appendChild(createDockChoiceBtn(visibleChoices[2], isFinale));
+    }
   }
 
   function renderStep() {
@@ -327,11 +367,9 @@
     dom.scenePrompt.textContent = isRevisit ? step.revisitPrompt : step.prompt;
     dom.scenePrompt.classList.toggle("is-revisit", isRevisit);
 
-    // Map advice shown concisely in both views
+    // Map advice shown in the shared title section across both views
     dom.adviceText.textContent = step.mapNote;
-    dom.mapAdviceText.textContent = step.mapNote;
     dom.mapAdviceInline.className = `map-advice-inline urgency-${step.mapUrgency}`;
-    dom.mapViewAdvice.className = `map-view-advice urgency-${step.mapUrgency}`;
 
     if (state.lastToast) {
       dom.journeyToast.hidden = false;
@@ -340,12 +378,13 @@
       dom.journeyToast.hidden = true;
     }
 
-    // Bottom Dock travel buttons
-    renderDockChoices(step);
+    // Bottom Dock travel + toggle buttons
+    renderDockControls(step);
 
-    // Side-by-Side Path Cards — ALL info overlaid INSIDE the image!
+    // Side-by-Side Path Cards — ALL info overlaid INSIDE the image; clicking goes that path!
     const visibleChoices = getVisibleChoices(step);
     dom.choicesGrid.innerHTML = "";
+    dom.choicesGrid.classList.toggle("choices-grid--1", visibleChoices.length === 1);
     dom.choicesGrid.classList.toggle("choices-grid--3", visibleChoices.length >= 3);
 
     visibleChoices.forEach((choice) => {
@@ -358,7 +397,7 @@
         (isFireUnlocked ? " is-rune-unlocked" : "");
       card.setAttribute("role", "button");
       card.setAttribute("tabindex", "0");
-      card.setAttribute("aria-label", `Look closer at ${choice.direction}: ${choice.mapLabel}`);
+      card.setAttribute("aria-label", `Take ${choice.direction}: ${choice.mapLabel}`);
 
       const img = document.createElement("img");
       img.className = "choice-image";
@@ -405,11 +444,12 @@
         openInspectModal(choice);
       };
 
-      card.addEventListener("click", openZoom);
+      // Clicking the path card travels that path; Look Closer & Ward-Runes stopPropagation!
+      card.addEventListener("click", () => handleChoice(choice));
       card.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          openInspectModal(choice);
+          handleChoice(choice);
         }
       });
       inspectBtn.addEventListener("click", openZoom);
@@ -482,8 +522,9 @@
     const visibleChoices = getVisibleChoices(currentStep);
     const isThreeWayFinale = visibleChoices.length >= 3;
     const isTwoWayFinale = currentStep.archetype === "finale" && visibleChoices.length === 2;
+    const isOneWayFinale = currentStep.archetype === "finale" && visibleChoices.length === 1;
 
-    visibleChoices.forEach((choice) => {
+    visibleChoices.forEach((choice, choiceIdx) => {
       const bp = choice.mapBranchPoint;
       const ctrlX = (origin.x + bp.x) / 2 + (bp.x < origin.x ? -18 : bp.x > origin.x ? 18 : 0);
       const ctrlY = (origin.y + bp.y) / 2 + 8;
@@ -611,7 +652,9 @@
       const boxW = isThreeWayFinale ? 190 : isRec ? 286 : 262;
       const boxH = isThreeWayFinale ? 68 : isRec ? 84 : 70;
       let boxX;
-      if (isThreeWayFinale) {
+      if (isOneWayFinale) {
+        boxX = (600 - boxW) / 2;
+      } else if (isThreeWayFinale) {
         boxX =
           choice.id === "west"
             ? 8
@@ -619,7 +662,7 @@
               ? 600 - boxW - 8
               : (600 - boxW) / 2;
       } else if (isTwoWayFinale) {
-        boxX = choice.id === "west" ? 12 : 600 - boxW - 12;
+        boxX = choiceIdx === 0 ? 12 : 600 - boxW - 12;
       } else {
         boxX =
           choice.id === "west"
@@ -631,7 +674,7 @@
       let boxY = placeBelow ? bp.y + 22 : bp.y - boxH - 18;
       if (isThreeWayFinale && choice.id === "center") {
         boxY = bp.y + 106;
-      } else if (isTwoWayFinale) {
+      } else if (isTwoWayFinale || isOneWayFinale) {
         boxY = 172;
       }
 
@@ -1058,6 +1101,7 @@
     state.remainingSeconds = CONFIG.totalSeconds;
     state.claimedRunes = new Map();
     state.truthRevealed = false;
+    state.sawPathsCount = 0;
     state.mapFollowedCount = 0;
     state.mapDefiedCount = 0;
     state.loopsCount = 0;
@@ -1091,7 +1135,7 @@
     dom.introHeading.textContent = CONFIG.intro.heading;
     dom.introBody.innerHTML = CONFIG.intro.body.map((p) => `<p>${p}</p>`).join("");
     dom.introSubhint.textContent =
-      "Your map is open before you. Click See Paths whenever you wish to look up at the road ahead—and watch the stones as well as the silver ink.";
+      "Your map is open before you. Click Look at the Paths whenever you wish to look up at the road ahead—and watch the stones as well as the silver ink.";
     dom.startBtn.textContent = CONFIG.intro.cta;
 
     updateTimerUI();
@@ -1100,9 +1144,6 @@
   }
 
   // Controls
-  dom.btnViewMap.addEventListener("click", () => setView("map"));
-  dom.btnSeePaths.addEventListener("click", () => setView("paths"));
-
   dom.audioToggleBtn.addEventListener("click", () => {
     if (!AUDIO) return;
     if (!AUDIO.running && state.started) AUDIO.start();

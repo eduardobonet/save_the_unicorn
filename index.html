@@ -17,43 +17,37 @@
   <div id="fatigue-vignette" class="fatigue-vignette" aria-hidden="true"></div>
 
   <div class="app-shell" id="app-shell" data-view="map">
-    <!-- ==================== MAIN FULL-VIEWPORT STAGE (EITHER PATHS OR MAP) ==================== -->
+    <!-- ==================== MAIN FULL-VIEWPORT STAGE (SHARED TITLE + MAP OR PATHS) ==================== -->
     <main class="stage-viewport" id="game-stage">
-      <!-- PATHS VIEW: Narrative + Side-by-Side Full-Bleed Path Images -->
+      <!-- Shared Narrative Title Section (Always visible in both Map View and Path View) -->
+      <div class="scene-top-strip">
+        <div class="scene-header">
+          <div class="scene-title-row">
+            <span class="region-tag" id="region-tag">The Old Forest</span>
+            <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
+          </div>
+          <p class="scene-prompt" id="scene-prompt"></p>
+        </div>
+
+        <div class="map-advice-inline" id="map-advice-inline">
+          <span class="advice-seal" aria-hidden="true">✦</span>
+          <p class="advice-text" id="advice-text"></p>
+        </div>
+      </div>
+
+      <!-- Subtle echo from last choice (Visible in both views) -->
+      <div class="journey-toast" id="journey-toast" hidden>
+        <span class="toast-ornament" aria-hidden="true">✦</span>
+        <span id="journey-toast-text"></span>
+      </div>
+
+      <!-- PATHS VIEW: Side-by-Side Full-Bleed Path Images -->
       <section class="paths-view" id="paths-view" aria-label="Paths before you">
-        <div class="scene-top-strip">
-          <div class="scene-header">
-            <div class="scene-title-row">
-              <span class="region-tag" id="region-tag">The Old Forest</span>
-              <h1 class="scene-title" id="scene-title">The Whispering Fork</h1>
-            </div>
-            <p class="scene-prompt" id="scene-prompt"></p>
-          </div>
-
-          <!-- Inline Map Whisper inside Path View -->
-          <div class="map-advice-inline" id="map-advice-inline">
-            <span class="advice-seal" aria-hidden="true">✦</span>
-            <p class="advice-text" id="advice-text"></p>
-          </div>
-        </div>
-
-        <!-- Subtle echo from last choice -->
-        <div class="journey-toast" id="journey-toast" hidden>
-          <span class="toast-ornament" aria-hidden="true">✦</span>
-          <span id="journey-toast-text"></span>
-        </div>
-
-        <!-- Side-by-Side Illustrated Path Cards (All info overlaid inside the image) -->
         <div class="choices-grid" id="choices-grid"></div>
       </section>
 
       <!-- MAP VIEW: Full-Viewport Tolkien Parchment Map (Clickable Paths!) -->
       <section class="map-view" id="map-view" aria-label="The Unicorn's Map">
-        <div class="map-view-advice" id="map-view-advice">
-          <span class="advice-seal" aria-hidden="true">✦</span>
-          <p class="advice-text" id="map-advice-text"></p>
-        </div>
-
         <div class="map-stage-wrap">
           <div class="map-canvas-wrap">
             <img
@@ -76,22 +70,8 @@
 
     <!-- ==================== SINGLE-LINE BOTTOM CONTROL BAR ==================== -->
     <footer class="control-dock" id="control-dock">
-      <!-- Dynamic Path Travel Buttons (Go West / Go East — or 3 Finale Choices on Step 12) -->
-      <div class="dock-group dock-choices" id="dock-choices"></div>
-
-      <span class="dock-sep" aria-hidden="true"></span>
-
-      <!-- View Switcher: View Map / See Paths -->
-      <div class="dock-group dock-views" role="group" aria-label="Switch view">
-        <button type="button" class="dock-btn dock-view-btn is-active" id="btn-view-map" aria-pressed="true">
-          <span class="dock-icon" aria-hidden="true">✦</span>
-          <span>View Map</span>
-        </button>
-        <button type="button" class="dock-btn dock-view-btn" id="btn-see-paths" aria-pressed="false">
-          <span class="dock-icon" aria-hidden="true">◈</span>
-          <span>See Paths</span>
-        </button>
-      </div>
+      <!-- Symmetrical Travel + Toggle Controls: Go West | Look at the Paths (↔ Back to Map) | Go East -->
+      <div class="dock-group dock-main" id="dock-main"></div>
 
       <span class="dock-sep" aria-hidden="true"></span>
 

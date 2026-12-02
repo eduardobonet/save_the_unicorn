@@ -97,6 +97,7 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 10px;
   overflow: hidden;
 }
 
@@ -246,6 +247,11 @@ body {
   gap: 12px;
 }
 
+.choices-grid.choices-grid--1 {
+  grid-template-columns: minmax(0, 740px);
+  justify-content: center;
+}
+
 .choices-grid.choices-grid--3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
@@ -260,8 +266,8 @@ body {
   background: #14100c;
   border: 2px solid rgba(210, 164, 82, 0.34);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  cursor: zoom-in;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  cursor: pointer;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
 }
 
 .choice-card:hover {
@@ -588,8 +594,21 @@ body {
   gap: 8px;
 }
 
-.dock-choices {
+.dock-main {
   flex: 1 1 auto;
+  justify-content: center;
+}
+
+.dock-toggle-btn {
+  background: linear-gradient(180deg, rgba(114, 183, 212, 0.26), rgba(50, 109, 136, 0.3));
+  border-color: rgba(159, 212, 232, 0.72);
+  color: #ebfbff;
+}
+
+.dock-toggle-btn:hover {
+  background: linear-gradient(180deg, rgba(134, 200, 228, 0.38), rgba(62, 126, 156, 0.42));
+  border-color: #cdefff;
+  box-shadow: 0 0 14px rgba(159, 212, 232, 0.3);
 }
 
 .dock-sep {
